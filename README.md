@@ -58,3 +58,15 @@ Replace the refined procedural props with Blender assets, develop retro material
 - Optional object sounds synthesized with Web Audio (no audio files). Off by default; toggle with Sound in the scene tool row. Not persisted across reloads.
 - Accessibility and input: while a prop is lifted, arrow keys move it and Escape puts it down (canvas and Things to touch buttons). Pointer capture is released on pointer up / cancel. `prefers-reduced-motion` applies state changes immediately without spring motion or flicker.
 - On phones up to 440px wide, All projects / Saved and the room panel sit one row higher so they no longer cover the status line (pre-existing overlap).
+
+## v0.9.1 — Paper hand
+- With WebGL, the giant hand is now a flat paper cut-out card instead of the thin procedural model: white sticker border, a flat shadow projected along the key light, and stop-motion movement (12 frames per second with a slight jitter) while it appears and leaves. It still appears only when you touch something.
+- Five poses (relax, point, pinch, hook, flat) swap in as needed; each image's anchor point lands on the touched spot. The current images are generated placeholder illustrations. Real hand photos can be added later through `settings.handImages` in `projects.js` (see `docs/INTERACTIVE.md` for the shooting guide and format).
+- The CPU fallback renderer keeps the procedural hand, now about 30% thicker. `settings.handStyle: '3d'` selects it with WebGL too.
+
+## v0.9.2 — More things to touch
+- The paper hand's sleeve now continues off screen as a long strip with the same width, colour and sticker border, so the arm never looks cut at the card edge. Hand photos can opt in with a `sleeve` entry (see `docs/INTERACTIVE.md`).
+- New touchable objects: drawer cabinets in every work room (click a drawer to pull it out; trays hold room-themed contents such as colour swatches, mocap markers or tools), the living-room coffee table (tap it and everything on top hops), a sketchbook that opens flat, desk chairs that pull out and tuck in, potted plants that rustle, and an exercise ball that bounces.
+- The fridge door now rests fully closed and swings open from the handle when the hand pulls it. The floor lamps switch with a pull chain.
+- Props refined in the same low-poly style: coffee mug with saucer, crema and steam; bust with facial motion-capture markers that follow the jaw and a brass plaque; robot with wheels, chest status lights and arms that rise and wave when it wakes; tapered lamp shades; television rabbit-ear antenna; fridge magnets and notes; upholstered chairs; leafier plants; a lower shelf on the coffee table.
+- Layout: the design-room desk moved toward the middle of the room with the chair facing it and the robot moved aside so they never overlap; drawer cabinets now stand against walls (turned 90° against the left wall in Development, against the rear wall elsewhere, a low unit under the Research whiteboard).
