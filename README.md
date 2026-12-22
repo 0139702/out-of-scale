@@ -1,4 +1,4 @@
-# OUT OF SCALE — v0.8 / Please touch
+# OUT OF SCALE — v0.9 / Please touch
 
 A lightweight portfolio for Sun Cho. The existing Gallery and image-led project stories are preserved. Interactive now uses a real 3D scene with six rooms and procedural props. English is the current UI language; Korean is planned.
 
@@ -11,7 +11,7 @@ A lightweight portfolio for Sun Cho. The existing Gallery and image-led project 
 ## Explore
 - Select Interactive (Gallery remains the initial view during development).
 - Drag to orbit, wheel/pinch or +/- to zoom. Keyboard arrows and +/- also work when the canvas is focused.
-- Select a room label or its floor to focus the camera. Select a prop label or its approximate 3D hit volume to open a project. Overview resets the camera.
+- Select a room label or its floor to focus the camera. Project labels open the project page; clicking a physical prop operates it (see v0.8 / v0.9 below). Overview resets the camera.
 - Returning from a project restores the previous room and camera state during the current page session.
 - Light/Dark/System changes both UI and scene lighting. All projects and Saved switch back to the relevant gallery filter.
 - Rendered / Normals / Unlit switch the actual shading mode.
@@ -24,10 +24,10 @@ A lightweight portfolio for Sun Cho. The existing Gallery and image-led project 
 - `index.html`: entry point.
 
 ## Renderers & limitations
-WebGL is attempted first. If a WebGL context is unavailable, the same mesh geometry is projected and shaded by a CPU Canvas renderer. Its painter-sort depth ordering and simplified face lighting/texturing may produce artifacts and are less accurate than the GPU path. The current test environment blocks WebGL context creation, so only the CPU fallback was browser-tested. The test used inline HTML with external font links removed. No hardware GPU, production host or mobile device has been tested. The scene is a procedural blockout; the props are illustrative rather than actual project assets. No physical hand rig, GLB loader, shadow mapping or original PlayStation-style vertex jitter is implemented yet. The static room panel is retained as a final fallback if scene initialization fails.
+WebGL is attempted first. If a WebGL context is unavailable, the same mesh geometry is projected and shaded by a CPU Canvas renderer. Its painter-sort depth ordering and simplified face lighting/texturing may produce artifacts and are less accurate than the GPU path. v0.9 was browser-tested locally on Windows 10 / Chrome 159 with both the WebGL path (Intel UHD Graphics 770 via ANGLE Direct3D 11) and the CPU fallback. Edge, discrete GPUs, mobile devices and the deployed GitHub Pages build have not been tested yet. The scene is a procedural blockout; the props are illustrative rather than actual project assets. There is no skinned hand mesh, full inverse kinematics (IK), collision, GLB loader, shadow mapping or PlayStation-style vertex jitter yet. The static room panel is retained as a final fallback if scene initialization fails.
 
 ## Next
-Replace the refined procedural props with Blender assets, add the giant hand and object-specific animations, develop retro materials and shadowing, optimize and test on real devices. Change `settings.interactiveReady` to `true` only when the interactive experience is ready to be the default entry.
+Replace the refined procedural props with Blender assets, develop retro materials and shadowing, add collisions, optimize and test on real devices. Change `settings.interactiveReady` to `true` only when the interactive experience is ready to be the default entry.
 
 ## v0.7 changes
 - Sculpted facial mesh with defined jaw, cheeks, brow, nose and inset eyes; illustrative bust, not actual research data.
@@ -46,3 +46,15 @@ Replace the refined procedural props with Blender assets, add the giant hand and
 - Drag empty space to orbit. Drag a movable prop to reposition it. The Things to touch controls also support click and keyboard access; opening project labels does not require the hand. Overview resets the camera, not the objects.
 - The gallery remains the default until the final 3D assets and performance have been validated. The typing code is an illustrative shader snippet, not an actual compiler or project result.
 - The HTML and JavaScript syntax were checked. The software-rendered browser preview confirmed shader typing; full real-device WebGL and drag behavior require further verification. Earlier v0.7 test limitations still apply.
+
+## v0.8.1 — Stable layout between pages
+- Fixed the sideways jump when switching Work / About / Interactive / project pages on Windows. Classic scrollbars (15px) appeared on long pages and disappeared on short or non-scrolling ones, which moved the centered header and content by 7.5px. `html { scrollbar-gutter: stable }` now reserves the gutter on every route; in Interactive the reserved strip is painted with the scene backdrop. Details and measurements: `docs/BUGS.md`.
+
+## v0.9 — Touch feel and the giant hand
+- The hand is rebuilt as a right arm reaching in from outside the frame (upper right of the view) with a denim sleeve, palm, and three-segment fingers with nails. Poses: point (press / poke), pinch (lift), hook (pull a handle) and flat (pat), blended every frame.
+- The chosen fingertip, pinch midpoint or palm pad is placed exactly on the touched spot (switch, power LED, handle, key, cheek or head). For pinches, the thumb angle is searched so the gap matches the object width (a small analytic IK). The hand approaches, presses, then lifts away, with a soft contact shadow.
+- State changes land when the finger arrives (about 190ms after the click). All visible changes are driven by damped springs: mugs and frames lift after the hand arrives, swing like they hang from the fingers while moving, and bounce/wobble when put down; the fridge door overshoots; Tidy up animates everything home.
+- Object animations: CRT screens collapse to a line when switched off and open from a line when switched on; lamps fade and flicker on, and wobble; the fridge interior lights up; the robot turns, nods, glows and blinks while awake; the bust turns and "speaks" with a procedural jaw rhythm (illustrative, not research output); the material sample hops, spins and cycles Matte clay / Teal glaze / UV checker / Copper; keyboard keys travel when pressed.
+- Optional object sounds synthesized with Web Audio (no audio files). Off by default; toggle with Sound in the scene tool row. Not persisted across reloads.
+- Accessibility and input: while a prop is lifted, arrow keys move it and Escape puts it down (canvas and Things to touch buttons). Pointer capture is released on pointer up / cancel. `prefers-reduced-motion` applies state changes immediately without spring motion or flicker.
+- On phones up to 440px wide, All projects / Saved and the room panel sit one row higher so they no longer cover the status line (pre-existing overlap).
