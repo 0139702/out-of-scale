@@ -1,6 +1,12 @@
 /* Single source of truth for both the index and the future 3D house. Draft content, to be confirmed by Sun. */
 window.PORTFOLIO = {
-  settings: { interactiveReady: false }, // Set true when the 3D experience is ready.
+  settings: {
+    interactiveReady: false, // Set true when the 3D experience is ready.
+    handStyle: 'paper', // 'paper' = flat cut-out photo card of the giant hand (WebGL only); '3d' = procedural hand. The CPU fallback always uses '3d'.
+    // Hand photos per pose. anchor = the touching point in the image (fingertip, pinch point or palm pad), 0–1 from the top-left. size = card height in scene units.
+    // Missing poses use generated placeholders. Example: point: { src: 'assets/hand/point.webp', anchor: [0.31, 0.74], size: 2.6 }
+    handImages: null
+  },
   // Editable display priority: lower numbers appear first. The initial order is provisional.
   profile: { name: 'Sun Cho', headline: 'Computer graphics & technical art', bio: 'I explore the intersection of graphics, character animation, and interactive experiences. My background brings together computer science and service design engineering.', education: 'Sungshin Women’s University · Service Design Engineering / Computer Science', github: 'https://github.com/0139702', email: '', resume: '' },
   rooms: [
