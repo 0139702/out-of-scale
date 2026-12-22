@@ -11,6 +11,15 @@
 /* Image-led project story; no fixed contribution box or sidebar. */
 .story{max-width:1112px;margin:auto}.story-header{background:transparent;border:0;display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:28px}.story-header h1{font-size:32px}.story-summary{margin:9px 0 12px;line-height:1.55}.story-meta{font-size:13px;margin:0 0 9px}.story-header .plain-btn{white-space:nowrap}.story-content{display:flex;flex-direction:column;gap:0}.story-image{margin:0;width:100%}.story-image img,.story-image video{display:block;width:100%;height:auto}.story-placeholder{background:var(--img-bg);display:grid;place-content:center;text-align:center;gap:8px;color:var(--img-text);font-size:13px}.story-placeholder svg{margin:auto;width:24px;height:24px;opacity:.65}.story-image figcaption{color:var(--text-muted);font-size:13px;padding:10px 0}.story-text{max-width:790px;width:100%;align-self:center;padding:38px 20px}.story-text h2{margin-bottom:12px}.story-text p{white-space:pre-line;color:var(--text);line-height:1.8;font-size:16px}.story-text p+p{margin-top:16px}.story-links{margin:28px 0}.story-end{margin-top:30px}.story-header .tags{margin-top:4px}@media(max-width:600px){.story-header{flex-direction:column;gap:12px}.story-header h1{font-size:26px}.story-text{padding:26px 4px}}
 
+/* v0.8.1: reserve the scrollbar gutter on every route. Windows classic scrollbars (15–17px) appeared/disappeared
+   between long pages (Gallery), short pages (About) and the non-scrolling Interactive view, shifting the centered
+   header and content sideways. See docs/BUGS.md. */
+html{scrollbar-gutter:stable}
+@supports not (scrollbar-gutter:stable){html{overflow-y:scroll}}
+/* Interactive: paint the reserved gutter with the scene backdrop (same as the WebGL clear color) so the 3D layer still reads as full-bleed. */
+html:has(body[data-view=house]){background:#dbd9d1}
+:root[data-theme=dark]:has(body[data-view=house]){background:#13151b}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]):has(body[data-view=house]){background:#13151b}}
 /* v0.5: persistent centered mode switch; shared translucent site header. */
 :root{--header-height:68px;--mode-offset:40px;--z-header:100;--z-mode:110;scroll-padding-top:calc(var(--header-height) + 16px)}
 body > header{position:sticky;top:0;z-index:var(--z-header);background:color-mix(in srgb,var(--bg-card) 78%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
@@ -43,3 +52,5 @@ body[data-view=house] footer{display:none}body[data-view=house] .house-layout{pa
 /* Small action controls supplement direct scene picking and keyboard access. */
 .scene-panel{max-height:calc(100% - 155px);overflow:auto}.touch-heading{font-size:11px;font-weight:600;color:var(--text-muted);margin:12px 0 6px}.touch-action{display:block;width:100%;text-align:left;font-size:12px;padding:7px 8px;margin:3px 0;border:1px solid var(--border);border-radius:5px;background:var(--bg-card);color:var(--text);cursor:pointer}.touch-action:hover{background:var(--tag-bg)}
 @media(max-width:720px){.scene-panel{max-height:30vh}.scene-toolrow{flex-wrap:wrap;max-width:calc(100vw - 24px)}}
+/* v0.9: on narrow phones the status line ran under All projects / Saved; lift that group and the room panel one row. */
+@media(max-width:440px){.scene-links{bottom:96px}.scene-panel{bottom:142px}}
