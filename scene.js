@@ -376,6 +376,8 @@
     uniform vec4 uSpotRect[4],uSpotOcc[4],uKeyRect;
     uniform float uNight,uPattern,uGlow,uHighlight,uAlpha,uDebug,uShade;
     uniform vec3 uView;
+    uniform float uYaw;
+    const float EX=.162; // eye centre, head-local x (FACE.eyeX)
     uniform sampler2D uTexture;
     // Hash and soft blob helpers.
     float h1(vec3 p) {
@@ -392,19 +394,18 @@
       vec3 c=vec3(.93,.79,.69);
       float ax=abs(q.x),fr=smoothstep(-.05,.05,q.z);
       c=mix(c,vec3(.92,.68,.62),.16*gs(vec2(ax-.26,q.y+.12),vec2(.1,.08))*fr);
-      c*=1.-.07*gs(vec2(ax-.175,q.y-.035),vec2(.08,.025))*fr;
+      c*=1.-.07*gs(vec2(ax-EX,q.y-.035),vec2(.08,.025))*fr;
       c=mix(c,vec3(.80,.53,.50),.75*smoothstep(.25,.6,gs(vec2(q.x,q.y+.297),vec2(.07,.027)))*fr);
       c=mix(c,vec3(.17,.12,.09),smoothstep(.4,.7,gs(vec2(ax-.19,q.y-.088+.025*(ax-.19)),vec2(.085,.015)))*fr);
       if(paint>.5) {
-        vec2 e=vec2(ax-.175,q.y);
-        float alm=gs(e,vec2(.068,.022))*fr;
+        vec2 e=vec2(ax-EX,q.y);
+        float alm=gs(vec2(e.x,e.y-.004),vec2(.072,.03))*fr;
         c=mix(c,vec3(.94,.92,.89),smoothstep(.45,.6,alm));
-        c=mix(c,vec3(.23,.15,.1),(1.-smoothstep(.022,.027,length(e+vec2(.004,0.))))*step(.3,alm));
-        c=mix(c,vec3(.12,.09,.07),smoothstep(.5,.8,gs(vec2(e.x,e.y-.02),vec2(.075,.007)))*fr);
+        c=mix(c,vec3(.36,.26,.15),(1.-smoothstep(.024,.029,length(e-vec2(0.,.004))))*step(.3,alm));
+        c=mix(c,vec3(.12,.09,.07),smoothstep(.5,.8,gs(vec2(e.x,e.y-.03),vec2(.078,.006)))*fr);
         float a=atan(q.x,q.z),aa=abs(a);
-        float hy=aa<.85?mix(.35,.27,aa/.85):aa<1.25?mix(.27,.03,(aa-.85)/.4):aa<1.44?.03+.7*max(0.,aa-1.34):aa<1.8?.1:mix(.1,-.29,clamp((aa-1.8)/1.34,0.,1.));
-        hy+=aa<1.1?(.03*max(0.,a)-.075*max(0.,-a))*(1.-aa/1.1)*1.6:0.;
-        c=mix(c,vec3(.12,.09,.07),smoothstep(hy-.005,hy+.01,q.y));
+        float hy=aa<.35?.37:aa<.95?mix(.37,.27,(aa-.35)/.6):aa<1.26?mix(.27,.05,(aa-.95)/.31):aa<1.44?.03+.7*max(0.,aa-1.34):aa<1.8?.1:mix(.1,-.26,clamp((aa-1.8)/1.34,0.,1.));
+        c=mix(c,vec3(.3,.21,.15),smoothstep(hy-.005,hy+.01,q.y));
       }
       return c;
     }
@@ -418,8 +419,8 @@
     // Eye opening in head-local space: x = distance from the eye centre across, y up. Returns
     // (upper lid height, lower lid height, half width weight); inside the opening when lo < y < up.
     vec3 lids(vec3 q) {
-      float ex=abs(q.x)-.175,w=clamp(1.-pow(ex/.07,2.),0.,1.);
-      return vec3(.03*pow(w,.55)-.004*ex/.07,-.019*pow(w,.8),w);
+      float ex=abs(q.x)-EX,w=clamp(1.-pow(ex/.072,2.),0.,1.);
+      return vec3(.035*pow(w,.5)-.005*ex/.072,-.024*pow(w,.75),w);
     }
     bool eyeHole(vec3 q) {
       vec3 l=lids(q);
@@ -428,8 +429,8 @@
     // Hairline height around the head (0 front, pi back), as in hairY() on the JavaScript side.
     float hairH(vec3 q) {
       float a=atan(q.x,q.z),aa=abs(a);
-      float hy=aa<.85?mix(.35,.27,aa/.85):aa<1.25?mix(.27,.03,(aa-.85)/.4):aa<1.44?.03+.7*max(0.,aa-1.34):aa<1.8?.1:mix(.1,-.29,clamp((aa-1.8)/1.34,0.,1.));
-      return hy+(aa<1.1?(.03*max(0.,a)-.075*max(0.,-a))*(1.-aa/1.1)*1.6:0.);
+      float hy=aa<.35?.37:aa<.95?mix(.37,.27,(aa-.35)/.6):aa<1.26?mix(.27,.05,(aa-.95)/.31):aa<1.44?.03+.7*max(0.,aa-1.34):aa<1.8?.1:mix(.1,-.26,clamp((aa-1.8)/1.34,0.,1.));
+      return hy;
     }
     // Realistic skin albedo for the rendered stage. Also returns cavity occlusion (sockets, nostrils,
     // mouth corners, lash line, hairline) and oiliness (T-zone and lips shine more).
@@ -437,7 +438,7 @@
       float ax=abs(q.x),fr=smoothstep(-.05,.08,q.z);
       float pf=1.-smoothstep(.02,.12,FW(q.x*160.));
       float pore=(vn(q*160.)-.5)*pf,fine=(vn(q*420.)-.5)*(1.-smoothstep(.02,.12,FW(q.x*420.)));
-      vec3 c=vec3(.82,.66,.57)*(1.+.05*pore+.03*fine);
+      vec3 c=vec3(.86,.67,.60)*(1.+.05*pore+.03*fine);
       // warmth: cheeks, nose tip, ears side; a cooler, slightly grey beard shadow on the lower face
       c=mix(c,vec3(.86,.55,.50),.22*gs(vec2(ax-.24,q.y+.12),vec2(.1,.09))*fr);
       c=mix(c,vec3(.86,.55,.50),.25*gs(vec2(q.x,q.y+.17),vec2(.05,.04))*fr);
@@ -445,31 +446,35 @@
       beard=max(beard,fr*smoothstep(-.18,-.34,q.y)*smoothstep(.2,.32,ax)*smoothstep(.43,.36,ax));
       c=mix(c,c*vec3(.82,.84,.88),.18*beard*(.75+.5*vn(q*300.)));
       // under-eye and lid tint
-      c*=1.-.08*gs(vec2(ax-.175,q.y+.035),vec2(.06,.018))*fr;
-      c=mix(c,vec3(.72,.52,.46),.25*gs(vec2(ax-.175,q.y-.04),vec2(.07,.016))*fr);
+      c*=1.-.08*gs(vec2(ax-EX,q.y+.035),vec2(.06,.018))*fr;
+      c=mix(c,vec3(.72,.52,.46),.25*gs(vec2(ax-EX,q.y-.04),vec2(.07,.016))*fr);
       // lips: only a little redder and darker than skin, with fine vertical lines
-      float lip=smoothstep(.3,.65,gs(vec2(q.x,q.y+.297),vec2(.072,.026)))*fr;
-      c=mix(c,vec3(.72,.44,.41)*(.96+.04*sin(q.x*700.)),lip*.8);
+      float lip=smoothstep(.42,.6,gs(vec2(q.x,(q.y+.297)*(q.y<-.297?.85:1.15)),vec2(.074,.026)))*fr;
+      c=mix(c,vec3(.70,.41,.39)*(.95+.05*sin(q.x*700.)),lip*.88);
       // brows: hair strands rather than a painted bar, thinning toward the tail
       float bm=gs(vec2(ax-.19,q.y-.09+.03*(ax-.19)),vec2(.09,.017))*fr;
       float bs=h1(vec3(floor(q.x*260.),floor(q.y*90.),1.));
-      c=mix(c,vec3(.10,.07,.05),smoothstep(.25,.75,bm)*(.55+.45*bs)*smoothstep(.36,.22,ax));
+      c=mix(c,vec3(.24,.16,.11),smoothstep(.3,.8,bm)*(.45+.45*bs)*smoothstep(.34,.2,ax));
       // lashes along the upper lid, a softer line along the lower lid
       vec3 l=lids(q);
-      float up=q.y-l.x,lo=l.y-q.y,w=step(0.,1.-abs(ax-.175)/.075)*fr;
+      float up=q.y-l.x,lo=l.y-q.y,w=step(0.,1.-abs(ax-EX)/.075)*fr;
       c=mix(c,vec3(.06,.04,.03),(1.-smoothstep(0.,.011,up))*step(0.,up)*w*pow(l.z+.05,.3));
       c=mix(c,c*.7,(1.-smoothstep(0.,.006,lo))*step(0.,lo)*w*.6);
+      // upper lid crease and the shaded hollow between the crease and the brow
+      float cr=q.y-(l.x+.018+.012*sqrt(l.z));
+      c*=1.-.32*exp(-cr*cr/.00002)*w*sqrt(l.z);
+      c*=1.-.14*smoothstep(0.,.02,cr)*(1.-smoothstep(.03,.06,cr))*smoothstep(.09,.0,abs(ax-EX+.01));
       // cavities
       cav=1.;
       cav*=1.-.35*gs(vec2(ax-.115,q.y-.0),vec2(.025,.04))*fr;
       cav*=1.-.45*gs(vec2(ax-.045,q.y+.205),vec2(.02,.012))*fr;
-      cav*=1.-.4*gs(vec2(q.x,q.y+.293),vec2(.08,.0045))*fr;
+      cav*=1.-.6*gs(vec2(q.x,q.y+.294),vec2(.075,.0035))*fr;
       cav*=1.-.3*gs(vec2(ax-.085,q.y+.295),vec2(.015,.015))*fr;
       cav*=1.-.25*gs(vec2(q.x,q.y+.356),vec2(.06,.012))*fr;
-      cav*=1.-.3*(1.-smoothstep(0.,.03,hairH(q)-q.y));
+      cav*=1.-.12*(1.-smoothstep(0.,.03,hairH(q)-q.y));
       cav*=1.-.3*smoothstep(-.4,-.5,q.y);
       cav*=mix(1.,.6,(1.-smoothstep(0.,.02,up))*step(0.,up)*w);
-      c=mix(c,vec3(.2,.15,.12),smoothstep(-.02,.015,q.y-hairH(q)));
+      c=mix(c,vec3(.52,.4,.34),smoothstep(-.01,.03,q.y-hairH(q))*.7);
       oil=.45+.55*max(gs(vec2(q.x,q.y+.1),vec2(.05,.12)),gs(vec2(q.x,q.y-.2),vec2(.22,.08)))+.6*lip;
       return c;
     }
@@ -512,7 +517,7 @@
         }
         for(int i=0;i<7;i++) {
           float a=float(i)*1.0472;
-          c=vec2(sg*(.175-.06*cos(a)),.02*sin(a)*(sin(a)>0.?1.:.8));
+          c=vec2(sg*(EX-.06*cos(a)),.02*sin(a)*(sin(a)>0.?1.:.8));
           if(i<6)dd=min(dd,length(p-c));
           if(i>0)dl=min(dl,segD(p,pr,c));
           pr=c;
@@ -562,7 +567,6 @@
         if(uFaceKind==6.&&fm!=4.)discard;
         if((uFaceKind==9.||uFaceKind==7.)&&lo)discard;
         if(uFaceKind==7.&&fm==6.)discard;
-        if(uFaceKind==1.&&fm==6.&&eyeHole(vL))discard;
         if(fm==4.) {
           vec3 cp=vW*55.,ci=floor(cp),jp=ci+.25+.5*vec3(h1(ci),h1(ci+7.1),h1(ci+3.3));
           if(length(cp-jp)>.42)discard;
@@ -683,37 +687,45 @@
             float cav,oil;
             vec3 alb=skinReal(vL,cav,oil);
             outc=skinLight(alb,n,L,V,cav,oil,amb,key,extra);
-            // the inside of the lids, seen past the eyeball edge, stays dark
+          }
+          if(k==1.&&eyeHole(vL)) {
+            // The eye is shaded on the head surface inside the lid opening, with the normal of an eyeball
+            // centred behind it, so it stays a solid, glossy eye from every angle instead of a hole.
+            float sx=sign(vL.x);
+            vec3 ln=normalize(vL-vec3(sx*EX,.004,.24));
+            float cy=cos(uYaw),sy=sin(uYaw);
+            n=normalize(vec3(cy*ln.x+sy*ln.z,ln.y,-sy*ln.x+cy*ln.z));
             vec3 lq=lids(vL);
-            if(dot(n,V)<0.&&lq.z>0.&&abs(vL.y)<.07)outc=vec3(.05,.03,.03);
-          } else if(k==9.) {
-            // eyeball: sclera, iris fibres with a dark limbal ring, pupil, wet cornea highlights
-            vec2 e=vL.xy;
+            vec2 e=vec2(vL.x-sx*EX,vL.y-.004)/.029*.2; // iris a touch high, its top under the lid
             float r=length(e),ang=atan(e.y,e.x);
+            float lidT=smoothstep(lq.x-.014,lq.x,vL.y);
             vec3 sc=vec3(.90,.88,.85)-vec3(0.,.08,.09)*smoothstep(.12,.4,abs(e.x));
             float fib=.75+.5*h1(vec3(floor(ang*40.),0.,2.))*(.6+.4*vn(vec3(ang*12.,r*40.,0.)));
-            vec3 ir=mix(vec3(.36,.22,.12),vec3(.16,.09,.05),smoothstep(.06,.19,r))*fib;
+            vec3 ir=mix(vec3(.46,.34,.18),vec3(.22,.17,.11),smoothstep(.06,.19,r))*fib;
             ir=mix(ir,vec3(.45,.3,.16),.35*gs(vec2(r-.1,0.),vec2(.02,1.)));
             vec3 alb=mix(sc,ir,1.-smoothstep(.185,.2,r));
             alb=mix(alb,vec3(.04,.03,.03),smoothstep(.16,.2,r)*(1.-smoothstep(.2,.215,r))*.8);
             alb=mix(alb,vec3(.02),1.-smoothstep(.068,.078,r));
-            alb*=step(0.,vL.z)*.6+.4;
-            float lidShade=mix(1.,.45,smoothstep(.02,.2,e.y));
+            alb=mix(alb,vec3(.78,.5,.48),.6*smoothstep(.04,.0,abs(vL.x)-EX+.064)*(1.-smoothstep(.12,.25,r)));
+            float lidShade=mix(1.,.4,lidT)*mix(1.,.8,smoothstep(lq.y+.006,lq.y,vL.y));
             vec3 H=normalize(L+V);
             float nh=max(dot(n,H),0.);
             outc=alb*(amb*.8+key*max(dot(n,L),0.)*.7+extra*.6)*lidShade;
             outc+=key*(pow(nh,500.)*3.+pow(nh,60.)*.12)*lidShade;
-            outc+=vec3(.9)*(1.-smoothstep(.018,.026,length(e-vec2(-.07,.08))))*step(0.,vL.z)*lidShade;
-          } else if(k==10.) {
+            outc+=vec3(.8)*(1.-smoothstep(.022,.034,length(e-vec2(-.06,.07))))*lidShade;
+          }
+          if(k==10.) {
             // hair: Kajiya-Kay strands running from the crown, two shifted highlights, clumped strands
             // strands run from the crown whorl down to the hairline, along the mesh's v direction
             vec3 T=normalize(vL-vec3(.06,.62,-.04));
             T=normalize(T-n*dot(n,T));
             float s1=h1(vec3(floor(vUV.x*720.),0.,5.)),cl=vn(vec3(vUV.x*70.,vUV.y*1.5,1.));
-            vec3 alb=vec3(.06,.045,.035)*(.65+.7*s1)*(.75+.5*cl);
+            vec3 alb=vec3(.15,.105,.075)*(.65+.7*s1)*(.75+.5*cl);
+            // short hair: the scalp shows through near the hairline
+            alb=mix(vec3(.62,.48,.42),alb,smoothstep(.0,.35,vUV.y)*.6+.4);
             vec3 H=normalize(L+V);
             float th=dot(T,H),th2=dot(normalize(T+n*.25),H);
-            float sp1=pow(sqrt(max(0.,1.-th*th)),90.),sp2=pow(sqrt(max(0.,1.-th2*th2)),24.);
+            float sp1=pow(sqrt(max(0.,1.-th*th)),50.)*.6,sp2=pow(sqrt(max(0.,1.-th2*th2)),16.)*.6;
             float nl=max(dot(n,L),0.);
             outc=alb*(amb*(.55+.45*smoothstep(0.,.3,vUV.y))+key*mix(.3,1.,nl)+extra*.8);
             outc+=key*(sp1*vec3(.5,.47,.43)*.6+sp2*vec3(.35,.24,.15)*.5)*(.45+.55*s1)*smoothstep(-.2,.4,nl);
@@ -721,9 +733,9 @@
           } else if(k==8.) {
             float knit=.9+.1*vn(vec3(vL.xy*180.,0.));
             outc=vec3(.13,.14,.16)*knit*(amb*.9+key*max(dot(n,L),0.)+extra);
-          } else {
-            // neck and ears: the same skin, ears a little warmer
-            vec3 alb=vec3(.82,.66,.57)*(1.+.04*(vn(vL*90.)-.5));
+          } else if(k!=1.) {
+            // neck and ears: the same skin
+            vec3 alb=vec3(.86,.67,.60)*(1.+.04*(vn(vL*90.)-.5));
             float cav=mix(.7,1.,smoothstep(.5,.15,vL.y));
             outc=skinLight(alb,n,L,V,cav,.4,amb,key,extra);
           }
@@ -748,24 +760,26 @@
   // Proportions follow the classic ideal: eyes on the vertical middle of the head (y 0), the face split in
   // equal thirds (hairline .3, brow .07, nose base -.21, chin -.5), a narrow jaw and a slim, defined chin.
   // Each ring: [y, half width, front depth, back depth].
+  // The skull is long (dolichocephalic) but its back is fullest around ear level and runs on down into
+  // the nape, so the head sits on the neck instead of overhanging it like a mushroom cap.
   const headRings = [
-    [-0.5, 0.03, 0.06, 0.04],
-    [-0.47, 0.12, 0.21, 0.1],
-    [-0.42, 0.2, 0.29, 0.2],
-    [-0.34, 0.285, 0.33, 0.3],
-    [-0.24, 0.345, 0.35, 0.37],
-    [-0.13, 0.395, 0.36, 0.43],
-    [-0.03, 0.425, 0.36, 0.46],
-    [0.07, 0.44, 0.37, 0.47],
-    [0.17, 0.445, 0.38, 0.47],
-    [0.26, 0.43, 0.375, 0.45],
-    [0.34, 0.39, 0.35, 0.4],
-    [0.41, 0.32, 0.29, 0.33],
-    [0.465, 0.2, 0.18, 0.2],
+    [-0.5, 0.03, 0.08, 0.06],
+    [-0.47, 0.15, 0.23, 0.2],
+    [-0.42, 0.245, 0.3, 0.28],
+    [-0.34, 0.31, 0.34, 0.34],
+    [-0.24, 0.33, 0.36, 0.4],
+    [-0.13, 0.36, 0.37, 0.46],
+    [-0.03, 0.375, 0.37, 0.51],
+    [0.07, 0.39, 0.37, 0.54],
+    [0.17, 0.395, 0.355, 0.54],
+    [0.26, 0.385, 0.33, 0.52],
+    [0.34, 0.355, 0.29, 0.47],
+    [0.41, 0.295, 0.22, 0.39],
+    [0.465, 0.19, 0.13, 0.26],
     [0.5, 0.001, 0.001, 0.001],
   ];
   // Facial landmarks shared by the mesh, the bust pieces and the skin shader.
-  const FACE = { eyeX: 0.175, eyeY: 0, browY: 0.085, noseY: -0.17, mouthY: -0.293, lipY: -0.318 };
+  const FACE = { eyeX: 0.162, eyeY: 0, browY: 0.085, noseY: -0.17, mouthY: -0.293, lipY: -0.318 };
   function headPoint(y, t) {
     let i = Math.max(0, headRings.findIndex(r => r[0] >= y) - 1);
     if (y >= 0.5) i = headRings.length - 2;
@@ -797,14 +811,15 @@
         g2 = (u, v, sx, sy) => g(u, v, sx, sy) + g(-u, v, sx, sy),
         E = FACE.eyeX;
       z +=
-        (0.022 * g(0, -0.1, 0.2, 0.15) + // mid-face fullness
-          0.046 * g(0, -0.07, 0.04, 0.1) + // narrow nose bridge
-          0.05 * g(0, -0.165, 0.048, 0.042) + // nose tip
+        (0.008 * g(0, -0.1, 0.22, 0.15) - // mid-face fullness
+          0.012 * g(0, 0.035, 0.05, 0.025) + // nasion: the dip where the nose leaves the brow
+          0.072 * g(0, -0.09, 0.036, 0.085) + // narrow, straight nose bridge
+          0.075 * g(0, -0.175, 0.045, 0.04) + // nose tip
           0.022 * g2(0.062, -0.19, 0.032, 0.028) - // nostril wings
           0.012 * g(0, -0.215, 0.04, 0.012) - // under the nose
-          0.068 * g2(E, 0.0, 0.105, 0.058) + // eye sockets
+          0.05 * g2(E, 0.0, 0.1, 0.055) + // eye sockets
           0.018 * g2(E, 0.028, 0.075, 0.018) + // upper lids
-          0.032 * g2(0.19, 0.085, 0.13, 0.042) + // brow ridge
+          0.036 * g2(0.18, 0.08, 0.13, 0.042) + // brow ridge
           0.018 * g(0, 0.07, 0.06, 0.05) + // glabella
           0.038 * g2(0.27, -0.075, 0.12, 0.085) - // cheekbones
           0.016 * g2(0.27, -0.22, 0.1, 0.07) + // soft hollow under the cheekbone
@@ -812,7 +827,7 @@
           0.012 * g(0, -0.293, 0.085, 0.007) + // mouth line
           0.015 * g(0, -0.316, 0.068, 0.02) - // lower lip
           0.01 * g(0, -0.356, 0.07, 0.02) + // lip-chin crease
-          0.052 * g(0, -0.43, 0.115, 0.05)) * // chin
+          0.055 * g(0, -0.43, 0.15, 0.05)) * // chin, broad and square
         Math.pow(c, 2);
     }
     return [x, y, z];
@@ -820,36 +835,28 @@
   // Hairline height by angle around the head (0 front, pi back): forehead, temples, sideburns in front of
   // the ear, up over the ear, down to the nape. A soft fringe dips over the right side of the forehead.
   const hairKeys = [
-    [0, 0.35],
-    [0.5, 0.33],
-    [0.85, 0.27],
-    [1.08, 0.16],
-    [1.25, 0.03],
-    [1.34, 0.02],
+    [0, 0.37],
+    [0.35, 0.37],
+    [0.7, 0.33],
+    [0.95, 0.27],
+    [1.12, 0.15],
+    [1.26, 0.05],
+    [1.34, 0.04],
     [1.44, 0.1],
     [1.8, 0.1],
     [2.05, -0.06],
-    [2.5, -0.22],
-    [Math.PI, -0.29],
+    [2.5, -0.2],
+    [Math.PI, -0.26],
   ];
   function hairY(t) {
-    const sgn = Math.sin(t) >= 0 ? 1 : -1,
-      a = Math.abs(Math.atan2(Math.sin(t), Math.cos(t)));
+    const a = Math.abs(Math.atan2(Math.sin(t), Math.cos(t)));
     let i = 0;
     while (i < hairKeys.length - 2 && hairKeys[i + 1][0] < a) i++;
     const [a0, y0] = hairKeys[i],
       [a1, y1] = hairKeys[i + 1],
       k = clamp((a - a0) / (a1 - a0), 0, 1);
-    // a fringe swept from the parting (+x side, higher) down toward the other temple, with a broken edge
-    // so it reads as strands, not a bowl
-    const sa = sgn * a,
-      fringe = a < 1.1 ? (0.03 * Math.max(0, sa) - 0.075 * Math.max(0, -sa)) * (1 - a / 1.1) * 1.6 : 0;
-    return (
-      lerp(y0, y1, k * k * (3 - 2 * k)) +
-      fringe -
-      0.009 * Math.abs(Math.sin(t * 23)) -
-      0.005 * Math.abs(Math.sin(t * 61))
-    );
+    // a short crew cut: no fringe, only a slightly broken edge
+    return lerp(y0, y1, k * k * (3 - 2 * k)) - 0.005 * Math.abs(Math.sin(t * 37));
   }
   // Hair shell: from the hairline up to the crown, pushed out along the scalp normal. Thin at the edge so
   // the hairline sits on the skin, fuller on top.
@@ -857,13 +864,10 @@
     const y0 = hairY(t),
       y = lerp(y0, 0.5, 1 - Math.pow(1 - v, 1.6)),
       p = headPoint(y, t),
-      // short sides, volume on top and over the forehead
+      // short all over, a little fuller on top
       k = clamp((v - 0.25) / 0.75, 0, 1),
       top = k * k * (3 - 2 * k),
-      d =
-        0.004 +
-        (0.016 + 0.038 * top + 0.022 * Math.max(0, Math.cos(t)) * top) *
-          Math.sin(Math.min(1, v * 2.2) * Math.PI * 0.5),
+      d = 0.003 + (0.008 + 0.012 * top) * Math.sin(Math.min(1, v * 3) * Math.PI * 0.5),
       up = V.norm([p[0], (p[1] - 0.05) * 1.3, p[2]]);
     return V.add(p, V.mul(up, d));
   }
@@ -959,8 +963,8 @@
       });
     } else if (kind === 'head' || kind === 'headLow') {
       const low = kind === 'headLow',
-        N = low ? 10 : gl ? 72 : 36,
-        RN = gl ? 52 : 24,
+        N = low ? 10 : gl ? 96 : 36,
+        RN = gl ? 68 : 24,
         ys = low
           ? [-0.5, -0.4, -0.25, -0.1, 0.05, 0.2, 0.35, 0.46, 0.5]
           : Array.from({ length: RN }, (_, j) => 0.5 * Math.sin(Math.PI * (j / (RN - 1) - 0.5)));
@@ -989,7 +993,11 @@
         for (let i = 0; i <= N; i++) {
           const t = (i * 2 * Math.PI) / N,
             v = j / RN,
-            p = hairPoint(t, v),
+            // the CPU renderer sorts whole triangles, so its hair floats a little higher off the scalp
+            p0 = hairPoint(t, v),
+            p = gl
+              ? p0
+              : V.add(p0, V.mul(V.norm([p0[0], p0[1] - 0.05, p0[2]]), 0.025 * Math.min(1, v * 4))),
             dv = V.sub(hairPoint(t, Math.min(1, v + 0.01)), hairPoint(t, Math.max(0, v - 0.01))),
             dt = V.sub(hairPoint(t + 0.005, v), hairPoint(t - 0.005, v));
           add(p, V.norm(V.cross(dt, dv)), [i / N, v]);
@@ -1623,6 +1631,7 @@
             'Shade',
             'View',
             'FaceKind',
+            'Yaw',
             'Grid',
             'Face',
             'FacePrev',
@@ -2966,7 +2975,7 @@
           // 8 shirt, 9 eye white, 10 hair (rendered stage only).
           const M = '#d9d5cd',
             HW = 1.0,
-            HY = 1.925,
+            HY = 2.0,
             HH = 1.22,
             HD = 1.05,
             tag = (o, fk, grid) => {
@@ -2976,18 +2985,16 @@
             },
             at = (ex, ey, dz = 0) => [x + ex * HW, HY + ey * HH, z + frontZ(ex, ey) * HD + dz],
             S3 = [12, 8];
-          tag(sphere(x, 1.075, z, 0.98, 0.23, 0.63, M), 8, S3);
-          tag(cyl(x, 1.25, z, 0.42, 0.36, 0.4, M), 3);
+          tag(sphere(x, 1.075, z - 0.1, 0.98, 0.23, 0.63, M), 8, S3);
+          // a thick neck leaning forward, from the shoulders up under the back of the skull
+          tag(cyl(x, 1.33, z - 0.09, 0.44, 0.6, 0.46, M, { axis: axisRot([1, 0, 0], 0.15) }), 3);
           tag(add('head', x, HY, z, HW, HH, HD, M), 1, [32, 26]);
           tag(add('headLow', x, HY, z, HW, HH, HD, M), 2, [10, 8]);
-          tag(add('hair', x, HY, z, HW, HH, HD, '#1d1612'), 10);
+          tag(add('hair', x, HY, z, HW, HH, HD, '#4a3526'), 10);
           for (const i of [-1, 1]) {
             const [px, py, pz] = at(i * FACE.eyeX, FACE.eyeY, -0.008);
-            if (gl) {
-              // WebGL: a round eyeball behind the lid opening the shader cuts in the rendered stage;
-              // its iris, limbus, pupil and cornea highlights are shaded per pixel
-              tag(sphere(px, py, pz - 0.058, 0.15, 0.15, 0.15, M), 9);
-            } else {
+            // WebGL shades the eye per pixel on the head surface (iris, limbus, pupil, cornea highlights)
+            if (!gl) {
               // CPU: an almond eye white with iris, pupil and lash line pieces on top
               tag(sphere(px, py, pz, 0.168, 0.074, 0.07, M), 9, S3);
               tag(sphere(px, py + 0.002, pz + 0.032, 0.064, 0.064, 0.016, '#3a2619'), 4);
@@ -2997,15 +3004,15 @@
             // ear from brow to nose base, close to the skull and tilted back a little
             const ey = HY - 0.07 * HH,
               tilt = axisRot([1, 0, 0], -0.12);
-            tag(sphere(x + i * 0.425, ey, z - 0.06, 0.07, 0.28, 0.15, M, { axis: tilt }), 3, S3);
+            tag(sphere(x + i * 0.375, ey, z - 0.13, 0.07, 0.28, 0.15, M, { axis: tilt }), 3, S3);
             tag(
-              add('torus', x + i * 0.45, ey, z - 0.06, 0.14, 0.28, 0.045, M, {
+              add('torus', x + i * 0.4, ey, z - 0.13, 0.14, 0.28, 0.045, M, {
                 axis: axisRot([0, 1, 0], Math.PI / 2),
               }),
               3,
               [11, 5],
             );
-            tag(sphere(x + i * 0.44, ey - 0.13, z - 0.04, 0.045, 0.065, 0.05, M), 3, S3);
+            tag(sphere(x + i * 0.39, ey - 0.13, z - 0.11, 0.045, 0.065, 0.05, M), 3, S3);
           }
           const [, my, mz] = at(0, FACE.mouthY),
             [, ly, lz] = at(0, FACE.lipY);
@@ -3932,7 +3939,7 @@
         if (p.action === 'face') {
           // a tap on the crown, slightly forward of the top so the fingertip stays in view
           const ang = springs['turn:' + p.id]?.x || 0;
-          return [p.x + Math.sin(ang) * 0.12, 2.52 - 0.02 * handDip, p.z + Math.cos(ang) * 0.12];
+          return [p.x + Math.sin(ang) * 0.12, 2.6 - 0.02 * handDip, p.z + Math.cos(ang) * 0.12];
         }
         if (p.action === 'robot') return [p.x + 0.12, 1.9, p.z + 0.05];
         if (p.id === 'graphics-crt') return [1.1, 1.12, -4.71];
@@ -5081,6 +5088,7 @@
         gl.uniform1f(U.Alpha, o.alpha);
         gl.uniform1f(U.Shade, o.shade || 0);
         gl.uniform1f(U.FaceKind, o.fk || 0);
+        if (o.fk) gl.uniform1f(U.Yaw, o.rot);
         gl.uniform2fv(U.Grid, o.grid || [0, 0]);
         gl.uniform1f(U.Highlight, hover && hover === o.room ? 1 : hoverWeights[o.prop] || 0);
         const r = roomById(o.room);
