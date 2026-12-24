@@ -13,6 +13,8 @@
 | scene.js | 독립 `window.OOSScene.mount`, 절차적 메시, 카메라, WebGL/CPU fallback, 선택, 라벨, 손, 상태 |
 | README.md | 실행/기능 설명 (v0.7 문구 일부와 v0.8 추가사항이 공존) |
 
+코드 형식(v0.9.7 이후 정리): 모든 파일을 Prettier 3로 한 번 정리했다(설정 파일 · package.json 없음. 다시 맞출 때 `npx --yes prettier@3 --no-config --print-width 100 --single-quote --arrow-parens avoid --write app.js projects.js scene.js style.css index.html`). 셰이더 문자열(VS/FS)은 Prettier가 건드리지 않아 문장 단위로 따로 줄바꿈했다. 파일과 섹션마다 `/* ── English · 한국어 ── */` 제목을 달았고, 세부 주석은 영어. `scene.js`는 머리말에 읽는 순서(수학 → 효과음 → 방 데이터 → 셰이더 → 메시 · 텍스처 → 종이 손 → mount: 렌더러 → 생성 도우미 → 소품 → 방 → 손 → 동작 → 월드 업데이트 → 그리기 → 프레임 루프 → 입력 → 정리)를 적어 두었다.
+
 Vanilla JavaScript, HTML, CSS. 현재 npm, 빌드, React, Three.js, 서버, 데이터베이스 없음. 외부 의존성은 선택적 CDN 폰트. 초기에는 Three.js/React Three Fiber/TypeScript/Blender를 검토했으나 오프라인 제약으로 네이티브 WebGL을 직접 구현. 마이그레이션은 필요와 사용자의 동의에 따라 결정, 현재 기능을 삭제하지 않는다.
 
 ## 데이터 계약
@@ -74,6 +76,6 @@ WebGL 셰이더는 월드 좌표, normal, UV, procedural pattern, local light, e
 - 3D 소품은 수동으로 코딩한 project ID 매핑. 새 프로젝트는 Gallery 및 방 목록에는 반영되지만 고유 3D 소품 자동 생성은 아님.
 - README의 오래된 Explore/Next 문구와 v0.8 설명 충돌. 실제 동작을 우선하여 문서 갱신.
 - 네이티브 WebGL 경로는 v0.9에서 로컬 Intel UHD Graphics 770(ANGLE Direct3D 11)으로 확인. 외장 GPU/모바일/Edge 미검증. 충돌/스키닝/완전한 IK/GLB 로딩/그림자 맵 없음.
-- `scene.js`가 한 파일에 계속 커지고 있다(v0.9.4 약 110KB). 모듈 분리는 사용자 동의 후 별도 작업으로 진행.
+- `scene.js`가 한 파일에 계속 커지고 있다(정리 후 약 5,300줄). 읽기 좋게 줄바꿈 · 섹션 제목은 달았지만 모듈 분리는 사용자 동의 후 별도 작업으로 진행.
 - `projects.js`에 임시 내용, `Research · Research` 중복, 'scope to confirm' 표기. 공개용 실제 콘텐츠 작성 전 정리. 언어 전환 미구현.
 - CSS에 이전 버전 `.detail-grid`, `.facts`, `.intro` 등이 남아 있다. 삭제 시 현재 사용 여부 확인, 일괄 재설계 금지.
