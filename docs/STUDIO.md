@@ -10,6 +10,7 @@ npm install      # first time only (markdown-it)
 npm start        # http://127.0.0.1:4173/
 ```
 
+- If Windows PowerShell blocks `npm` because of the script execution policy (`npm.ps1` cannot be loaded), use `npm.cmd install` and `npm.cmd start` instead, or start the server directly with `node server.mjs`.
 - If the port is taken: `$env:STUDIO_PORT=4174; npm start`.
 - Stop it with Ctrl+C in the terminal.
 - On first launch, Studio imports the current `projects.js` into `studio/drafts/portfolio.json`.
