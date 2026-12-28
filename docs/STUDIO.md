@@ -6,7 +6,7 @@ Studio is the local editor for the portfolio's projects and About page. Projects
 
 ```powershell
 cd C:\Users\Sun\Documents\Projects\out-of-scale\studio
-npm install      # first time only (markdown-it)
+npm install      # first time, and again after the libraries change (markdown-it, highlight.js, KaTeX, Mermaid)
 npm start        # http://127.0.0.1:4173/
 ```
 
@@ -35,7 +35,17 @@ On narrow screens (1180px or less), the Edit / Preview buttons in the top bar sw
 | Markdown | Toolbar (heading, bold, italic, code, link, list, numbered list, quote) and source | Headings, emphasis, lists, quotes, links, images, tables, fenced code. Raw HTML is shown as text |
 | Image | Upload, paste, or drag and drop. Alt text, caption, placeholder shape | Existing image block |
 | Video | MP4 or WebM, optional poster image, caption | Playback controls, no autoplay |
-| Code | Language, file name, code, caption | Shown as text (syntax highlighting comes in the technical blocks step) |
+| Code | Language, file name, code, caption | Syntax highlighting (highlight.js). HLSL uses the C++ grammar. An unknown or empty language stays plain text |
+| Math | Formula (LaTeX), caption | A centred equation rendered by KaTeX |
+| Diagram | Mermaid source, alt text, caption | Flowcharts, sequence, class, state and other Mermaid diagrams as inline SVG in the theme colours |
+| Chart | Type (line, bar, scatter), title, axis labels, data, alt text, caption | SVG chart in the gallery's neutral palette, with a Data table underneath |
+
+Technical blocks (v0.14):
+- Markdown blocks also take `$inline$` and `$$display$$` math, and fenced code with a language (```` ```glsl ````) is highlighted. A `$` next to a space or followed by a digit stays a dollar sign ($5), and `\$` is always one.
+- Math, Diagram and Chart blocks are checked as you type. An error appears under the field (for example the line and column of a Mermaid syntax error) and blocks Write public files until fixed. The rendered result is in the preview.
+- Diagrams: links (`click`) are refused. The colours come from the site theme, so the same diagram works in Light and Dark. A wide diagram gets a second layout for phones; if it would be too small even on desktop, the compact layout is used for both.
+- Charts: paste a table from a spreadsheet (tab separated) or type comma separated values. First row: column names. First column: x values (numbers, or labels for bars). Up to 4 series, told apart by line pattern, marker shape and fill tone rather than colour. Empty cells are gaps. Each chart has a desktop and a phone drawing.
+- KaTeX commands that need trust (`\href`, `\url`, `\includegraphics`, `\html...`) are refused and reported.
 
 - Each block has a stable `id`. Up, down, duplicate, delete and collapse are available, and drag reordering uses the handle.
 - Pasting an image anywhere in the editor except a text field adds a new image block.
@@ -92,7 +102,8 @@ If `projects.js` is edited by hand, Studio shows a banner. **Import edits** repl
   - `#` headings are demoted to h2, because the page title is the only h1.
   - External links get `target="_blank" rel="noopener noreferrer"`.
   - `javascript:` links are not created.
-- The preview is the public site itself (`index.html`, `app.js`, `style.css`, `scene.js`), served at `/site/`. Only `projects.js` is generated from the workspace with drafts included, and media is served from `studio/uploads/` first.
+- Code, math, diagrams and charts are also converted by Studio when it writes (`html` on the block, see Libraries).
+- The preview is the public site itself (`index.html`, `app.js`, `style.css`, `scene.js`, `face/`, `lib/`), served at `/site/`. Only `projects.js` is generated from the workspace with drafts included, and media is served from `studio/uploads/` first.
 - 3D prop links to project ids are still set in `scene.js`.
 
 ## Security (local server)
@@ -104,15 +115,25 @@ If `projects.js` is edited by hand, Studio shows a banner. **Import edits** repl
   - Uploads go only to `projects/<id>` or `about`.
   - File names are reduced to lowercase letters, digits, `-`, `_` and `.`.
   - `..`, dotfiles and paths that leave the allowed folder are refused.
-  - The preview serves only the 5 public files and `assets/`.
+  - The preview serves only the 5 public files, `assets/`, `face/*.js` and `lib/` (css, woff2, txt).
+- Diagram SVG is checked before it is used: no script, foreignObject, links, images, event attributes or external references.
 - Allowed extensions: png, jpg, jpeg, webp, gif, avif, mp4, webm, pdf. svg and html are refused. Maximum 200 MB.
 - Writes are atomic (temporary file, then rename). Saving with a stale revision from another window is refused.
 
-## Library
+## Libraries
 
-| Library | Purpose | License | Impact |
+All versions are pinned (`npm install` gets exactly these). Every library runs in Studio (Node) at publish time: the public site gets their output as HTML and SVG in `projects.js` and loads no library code.
+
+| Library | Purpose | License | Impact on the public site |
 |---|---|---|---|
-| markdown-it 15.2.2 (pinned) and its dependencies: argparse (PSF-2.0), entities (BSD-2-Clause), linkify-it, mdurl, punycode.js, uc.micro (MIT) | Markdown to HTML conversion in Studio | MIT | Runs only in Studio (Node). Not included in the public site or the Pages deploy, so no effect on public performance or GitHub Pages compatibility |
+| markdown-it 15.2.2 and its dependencies: argparse (PSF-2.0), entities (BSD-2-Clause), linkify-it, mdurl, punycode.js, uc.micro (MIT) | Markdown to HTML | MIT | None |
+| highlight.js 11.13.0 (core plus 16 grammars) | Syntax highlighting of Code blocks and fenced code | BSD-3-Clause | None. Token colours are in `style.css` (theme tokens only) |
+| KaTeX 0.19.4 | Math to HTML and MathML | MIT (fonts included) | `lib/katex/` (CSS 23 KB and 20 woff2 fonts, 296 KB in all) is copied into the site by `npm run vendor`. Only pages with math load the CSS, and the browser fetches only the fonts a formula uses (the demo page: 4 fonts, 51 KB) |
+| Mermaid 13.0.0 and its @mermaid-js packages, commander (MIT) | Diagrams to SVG in Node (deterministic text measurement, no browser) | MIT | None. Colours are CSS variables mapped to the theme in `style.css` |
+
+Charts are drawn by Studio's own code (`lib/technical.mjs`), without a chart library: static charts need no runtime, and the interactive demos of the next step will be custom canvas or SVG anyway.
+
+The pre-rendered HTML makes `projects.js` larger: the test page with 9 technical blocks added 48 KB (7.5 KB gzipped, as GitHub Pages serves it). After changing the KaTeX version, run `npm run vendor` so the site's CSS matches the HTML.
 
 ## Excluded from deployment
 
@@ -120,11 +141,12 @@ The root `_config.yml` excludes `studio/`, `local/`, `docs/references/`, `docs/p
 
 ## Not built yet (later steps)
 
-Technical blocks (syntax highlighting, Mermaid, KaTeX, charts), interactive demos (Smoothstep, Material Alpha), layout and scoped Custom CSS, image width and alignment, YouTube and embeds, Korean content. None of these appear as working features in the UI.
+Interactive demos (Smoothstep, Material Alpha), layout and scoped Custom CSS, image width and alignment, YouTube and embeds, Korean content. None of these appear as working features in the UI.
 
 ## Tests
 
-- `npm test`: projects.js round trip (fields and order preserved, stable serializer), draft and private field exclusion, Markdown safety (raw HTML, `javascript:` links, h1 demotion, code escaping), publish checks.
+- `npm test`: projects.js round trip (fields and order preserved, stable serializer), draft and private field exclusion, Markdown safety (raw HTML, `javascript:` links, h1 demotion, code escaping), publish checks. v0.14 adds: highlighting (GLSL, HLSL, unknown language, escaping), Markdown math (prices stay text, errors reported), KaTeX trust commands, SVG safety checks, Mermaid labels and alt text escaped, chart parsing (tab and comma, gaps, limits), and the publish errors of technical blocks.
+- Browser test of the technical blocks (v0.14, a copy of the repository so the real workspace is untouched): editors and inline errors for math, diagram and chart; publish blocked by an error; preview in Light, Dark, desktop and 390 px; the public page loads KaTeX CSS only on a page with math.
 - Browser test (Chrome DevTools Protocol, v0.12):
   - create a new project, refuse a duplicate address, add Markdown, Code, Image (upload) and Text blocks, autosave
   - preview the draft in Light, Dark and Mobile

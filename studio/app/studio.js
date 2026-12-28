@@ -8,9 +8,13 @@ const BLOCKS = {
   markdown: { label: 'Markdown', hint: 'Headings, lists, links, quotes, tables, code' },
   image: { label: 'Image', hint: 'Upload, paste or drop an image' },
   video: { label: 'Video', hint: 'MP4 or WebM file' },
-  code: { label: 'Code', hint: 'Source code shown as text' },
+  code: { label: 'Code', hint: 'Source code with syntax highlighting' },
+  math: { label: 'Math', hint: 'A formula in LaTeX, rendered with KaTeX' },
+  diagram: { label: 'Diagram', hint: 'Flowcharts and other diagrams written in Mermaid' },
+  chart: { label: 'Chart', hint: 'Line, bar or scatter chart from a table of numbers' },
 };
-const LANGS = ['csharp', 'cpp', 'c', 'glsl', 'hlsl', 'javascript', 'typescript', 'python', 'java', 'kotlin', 'json', 'bash', 'text'];
+const TECHNICAL = ['math', 'diagram', 'chart'];
+const LANGS = ['csharp', 'cpp', 'c', 'glsl', 'hlsl', 'javascript', 'typescript', 'python', 'java', 'kotlin', 'json', 'bash', 'powershell', 'html', 'css', 'yaml', 'markdown', 'text'];
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -48,6 +52,7 @@ const S = {
   narrow: 'edit',
   media: null,
   backups: null,
+  checks: new Map(), // block id -> { key, error } from /api/technical
 };
 const save = { dirty: false, saving: false, again: false, timer: 0, savedAt: null, error: null, changes: 0 };
 const history = { undo: [], redo: [], lastTyping: 0 };
@@ -320,7 +325,7 @@ function insertPoint(i) {
 }
 
 function blockSummary(b) {
-  const t = b.heading || b.text || b.md || b.alt || b.caption || b.filename || b.code || b.src || '';
+  const t = b.heading || b.text || b.md || b.title || b.alt || b.caption || b.filename || b.code || b.tex || b.source || b.data || b.src || '';
   return String(t).replace(/\s+/g, ' ').slice(0, 70);
 }
 function blockEditor(b, i) {
@@ -346,7 +351,13 @@ function blockEditor(b, i) {
     body = mediaSlot('block:' + b.id, b.src, 'image/*') + field('Alt text', inp('alt', b.alt), 'Describe the image for screen readers.') + field('Caption', inp('caption', b.caption)) + (b.src ? '' : field('Placeholder shape', `<select ${k} data-k="ratio"><option value="wide" ${b.ratio === 'wide' ? 'selected' : ''}>Wide</option><option value="" ${b.ratio !== 'wide' ? 'selected' : ''}>Standard</option></select>`, 'Used until an image is added.'));
   else if (b.type === 'video') body = mediaSlot('block:' + b.id, b.src, 'video/mp4,video/webm') + `<div class="poster"><span class="label">Poster image (optional)</span>${mediaSlot('poster:' + b.id, b.poster, 'image/*')}</div>` + field('Caption', inp('caption', b.caption));
   else if (b.type === 'code')
-    body = `<div class="grid2">${field('Language', inp('language', b.language, 'list="langs"'))}${field('File name', inp('filename', b.filename))}</div>${field('Code', `<textarea class="mono" ${k} data-k="code" rows="6" spellcheck="false">${esc(b.code)}</textarea>`, 'Shown as text. Syntax highlighting comes with the technical blocks step.')}${field('Caption', inp('caption', b.caption))}<datalist id="langs">${LANGS.map(l => `<option value="${l}">`).join('')}</datalist>`;
+    body = `<div class="grid2">${field('Language', inp('language', b.language, 'list="langs"'))}${field('File name', inp('filename', b.filename))}</div>${field('Code', `<textarea class="mono" ${k} data-k="code" rows="6" spellcheck="false">${esc(b.code)}</textarea>`, 'Shown as text with syntax highlighting. HLSL uses the C++ highlighter. Unknown languages stay plain.')}${field('Caption', inp('caption', b.caption))}<datalist id="langs">${LANGS.map(l => `<option value="${l}">`).join('')}</datalist>`;
+  else if (b.type === 'math')
+    body = field('Formula (LaTeX)', `<textarea class="mono" ${k} data-k="tex" rows="3" spellcheck="false" placeholder="S(t) = 3t^2 - 2t^3">${esc(b.tex)}</textarea>`, 'Displayed as a centred equation. For math inside a sentence, use $...$ in a Markdown block.') + checkLine(b) + field('Caption', inp('caption', b.caption));
+  else if (b.type === 'diagram')
+    body = field('Mermaid source', `<textarea class="mono" ${k} data-k="source" rows="6" spellcheck="false" placeholder="flowchart LR&#10;  A[Mesh] --> B[Shading]">${esc(b.source)}</textarea>`, 'Flowchart, sequence, class, state and other Mermaid diagrams. Colours follow the site theme. Links (click) are not supported.') + checkLine(b) + field('Alt text', inp('alt', b.alt), 'What the diagram shows, for screen readers.') + field('Caption', inp('caption', b.caption));
+  else if (b.type === 'chart')
+    body = `<div class="grid2">${field('Chart type', `<select ${k} data-k="chart">${['line', 'bar', 'scatter'].map(c => `<option value="${c}" ${b.chart === c ? 'selected' : ''}>${c[0].toUpperCase() + c.slice(1)}</option>`).join('')}</select>`)}${field('Title', inp('title', b.title))}</div><div class="grid2">${field('X axis label', inp('xLabel', b.xLabel))}${field('Y axis label', inp('yLabel', b.yLabel))}</div>${field('Data', `<textarea class="mono" ${k} data-k="data" rows="6" spellcheck="false" placeholder="frame,LOD0,LOD2&#10;1,4.1,1.2&#10;2,4.3,1.1">${esc(b.data)}</textarea>`, 'First row: column names. First column: x values (numbers or labels). Up to 4 more columns, one per series. Comma or tab separated, so you can paste from a spreadsheet. Leave a cell empty for a gap.')}${checkLine(b)}${field('Alt text', inp('alt', b.alt), 'The main point of the chart, for screen readers. The numbers are also listed under the chart.')}${field('Caption', inp('caption', b.caption))}`;
   else body = `<p class="req">Unsupported block type "${esc(b.type)}". It is kept as is.</p>`;
   return `<div class="block" data-id="${b.id}">
     <div class="block-head">
@@ -533,6 +544,7 @@ function onInput(e) {
   else if (el.dataset.block && p) {
     const b = p.content.find(x => x.id === el.dataset.block);
     change(() => (b[el.dataset.k] = el.value), { typing: !structural, render: structural });
+    if (TECHNICAL.includes(b.type)) queueCheck(b, 450);
   } else if (el.dataset.link && p) change(() => (p.links[+el.dataset.link][el.dataset.k] = el.value), { typing: true, render: false });
   else if (el.dataset.a) change(() => (S.ws.profile[el.dataset.a] = el.value), { typing: true, render: false });
   else if (el.dataset.learn) change(() => (S.ws.profile.learning[+el.dataset.learn][el.dataset.k] = el.value), { typing: true, render: false });
@@ -568,7 +580,41 @@ function moveBlock(id, toIndex) {
 }
 function newBlock(type) {
   const base = { id: uid(), type };
-  return { ...base, ...{ text: { heading: '', text: '' }, markdown: { md: '' }, image: { src: '', alt: '', caption: '' }, video: { src: '', poster: '', caption: '' }, code: { language: '', filename: '', code: '', caption: '' } }[type] };
+  return { ...base, ...{ text: { heading: '', text: '' }, markdown: { md: '' }, image: { src: '', alt: '', caption: '' }, video: { src: '', poster: '', caption: '' }, code: { language: '', filename: '', code: '', caption: '' }, math: { tex: '', caption: '' }, diagram: { source: '', alt: '', caption: '' }, chart: { chart: 'line', title: '', xLabel: '', yLabel: '', data: '', alt: '', caption: '' } }[type] };
+}
+
+/* ── Technical block checks · 기술 블록 검사 ──────────────────────────────────────────────────────
+   The server renders the block the way the export will and reports only the error. The result itself
+   is seen in the preview (the real public page). 서버가 내보내기와 같은 방식으로 검사하고 오류만 알려 준다. */
+const checkKey = b => JSON.stringify([b.type, b.tex, b.source, b.chart, b.data, b.xLabel, b.yLabel]);
+function checkLine(b) {
+  const c = S.checks.get(b.id);
+  if (!c || c.key !== checkKey(b)) queueCheck(b);
+  const error = c && c.key === checkKey(b) ? c.error : '';
+  return `<p class="tech-check${error ? ' is-error' : ''}" data-check="${b.id}" role="status">${esc(error)}</p>`;
+}
+const checkTimers = new Map();
+function queueCheck(b, delay = 0) {
+  clearTimeout(checkTimers.get(b.id));
+  checkTimers.set(
+    b.id,
+    setTimeout(async () => {
+      const key = checkKey(b);
+      let error = '';
+      try {
+        error = (await api('POST', '/api/technical', { block: b })).error;
+      } catch (e) {
+        error = 'Could not check this block: ' + e.message;
+      }
+      if (key !== checkKey(b)) return; // edited again meanwhile
+      S.checks.set(b.id, { key, error });
+      const el = $(`[data-check="${b.id}"]`);
+      if (el) {
+        el.textContent = error;
+        el.classList.toggle('is-error', !!error);
+      }
+    }, delay),
+  );
 }
 async function setSlot(slot, file) {
   const p = project();

@@ -24,6 +24,7 @@ A lightweight portfolio for Sun Cho. The existing Gallery and image-led project 
 - `assets/models/eliane/`: LOD0, LOD1, LOD2 and Papercraft GLB files, the landmark and marker table and `CREDITS.txt`.
 - `style.css`: existing gallery style plus full-viewport 3D layer.
 - `index.html`: entry point.
+- `lib/katex/`: KaTeX stylesheet and woff2 fonts (MIT), loaded only by project pages that contain math. Copied from Studio's pinned KaTeX by `npm run vendor`.
 - `studio/`: Portfolio Studio, the local editor that writes `projects.js` and `assets/` (see `docs/STUDIO.md`). Not deployed: `_config.yml` excludes it from the Pages build.
 
 ## Renderers & limitations
@@ -141,3 +142,10 @@ Replace the refined procedural props with Blender assets, develop retro material
 - Stages (touch the crown, the scan line sweeps the next one in): Rendered, Clay, Wireframe (the real triangle edges), Low poly (LOD2, flat shaded), Point cloud (area-weighted samples on the triangles), Landmarks (68 points with contours), Mocap markers (48 points), Papercraft (a separate 790-triangle model). The landmarks and markers are rebuilt from the original vertex indices of the drawn model. The speaking stage is gone: the model has no rig.
 - CPU fallback: LOD2 and the papercraft with one texture colour per triangle, drawn after the pedestal so the base rim stays on the disc. If the model cannot load, the previous procedural mannequin and its stages return and the rest of the house is unaffected.
 - The high-poly source, the ZIP, renders and the offline viewer stay local in `docs/local-assets/` (ignored by Git, excluded from the Pages build).
+
+## v0.14: Technical blocks
+- Studio has three new blocks: Math (LaTeX), Diagram (Mermaid) and Chart (line, bar, scatter from pasted table data). Code blocks and fenced code in Markdown are syntax highlighted, and Markdown takes `$inline$` and `$$display$$` math.
+- Studio converts everything when it writes `projects.js` (highlight.js, KaTeX, Mermaid 13 in Node, and its own chart SVG), so the public site loads no parser or chart library. Pages with math load the KaTeX stylesheet from `lib/katex/`; other pages load nothing new.
+- Code tokens, diagrams and charts use only the site's theme colours, so they follow Light, Dark and System. Chart series differ by line pattern, marker and fill tone, and each chart has a data table. Wide diagrams and all charts have a separate phone layout.
+- Errors (a broken formula, a Mermaid syntax error, a non-number in chart data) show under the field while typing and block publishing. Diagram links and KaTeX commands that need trust are refused.
+- The Studio preview now also serves `face/` and `lib/`, so the Research room bust and math render in the preview.

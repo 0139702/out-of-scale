@@ -22,7 +22,7 @@ npm install   # 처음 한 번
 npm start     # http://127.0.0.1:4173/
 ```
 
-Studio는 `projects.js`와 `assets/`만 쓰고 Git 명령은 실행하지 않는다. 쓰기 후 Source Control에서 변경을 확인하고 직접 commit/push. 자세한 내용은 `docs/STUDIO.md`.
+Studio는 `projects.js`와 `assets/`만 쓰고 Git 명령은 실행하지 않는다. `lib/katex/`는 공개 사이트 파일이라 Git에 두고 배포한다(KaTeX 버전을 바꿀 때만 `npm run vendor`로 다시 생성). `_config.yml`이 `vendor/`를 빌드에서 제외하므로 이 폴더 이름을 `vendor/`로 바꾸지 않는다. 쓰기 후 Source Control에서 변경을 확인하고 직접 commit/push. 자세한 내용은 `docs/STUDIO.md`.
 
 배포 제외: 루트 `_config.yml`의 `exclude`로 `studio/`, `local/`, `docs/references/`, `docs/previews/`, `node_modules/`를 Pages(Jekyll) 빌드에서 뺀다. `.nojekyll`을 추가하면 이 설정이 무시되므로 추가하지 않는다. push 후 `https://0139702.github.io/out-of-scale/studio/server.mjs`가 404인지 확인(미검증).
 

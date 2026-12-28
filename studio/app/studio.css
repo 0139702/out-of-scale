@@ -765,3 +765,18 @@ dialog li {
     padding: 8px 12px;
   }
 }
+
+/* Technical block check line. 기술 블록 검사 결과 */
+.tech-check {
+  margin: -4px 0 10px;
+  font-size: 12px;
+  min-height: 0;
+}
+.tech-check:empty {
+  display: none;
+}
+.tech-check.is-error {
+  color: var(--danger);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: pre-wrap;
+}

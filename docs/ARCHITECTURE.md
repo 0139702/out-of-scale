@@ -17,12 +17,13 @@
 | app.js | 해시 라우팅, 카드, 검색/필터/정렬, 북마크, 테마, 장면 수명주기 |
 | scene.js | 독립 `window.OOSScene.mount`, 절차적 메시, 카메라, WebGL/CPU fallback, 선택, 라벨, 손, 상태 |
 | README.md | 실행/기능 설명 (v0.7 문구 일부와 v0.8 추가사항이 공존) |
-| studio/ | Portfolio Studio(v0.12): 로컬 전용 Node 서버(`server.mjs`), 데이터 변환과 projects.js 생성(`lib/portfolio.mjs`), 편집 화면(`app/`). `docs/STUDIO.md` |
+| studio/ | Portfolio Studio(v0.12): 로컬 전용 Node 서버(`server.mjs`), 데이터 변환과 projects.js 생성(`lib/portfolio.mjs`), 기술 블록 렌더링(`lib/technical.mjs`, v0.14), 편집 화면(`app/`), KaTeX 복사 스크립트(`scripts/vendor.mjs`). `docs/STUDIO.md` |
+| lib/katex/ | KaTeX CSS와 woff2 폰트(MIT, v0.14). 수식이 있는 상세 페이지에서만 불러옴. `npm run vendor`로 생성 |
 | _config.yml | Pages(Jekyll) 빌드에서 `studio/`, `local/`, 로컬 레퍼런스 제외 |
 
 코드 형식(v0.9.7 이후 정리): 모든 파일을 Prettier 3로 한 번 정리했다(설정 파일 · package.json 없음. 다시 맞출 때 `npx --yes prettier@3 --no-config --print-width 100 --single-quote --arrow-parens avoid --write app.js projects.js scene.js style.css index.html`). 셰이더 문자열(VS/FS)은 Prettier가 건드리지 않아 문장 단위로 따로 줄바꿈했다. 파일과 섹션마다 `/* ── English · 한국어 ── */` 제목을 달았고, 세부 주석은 영어. `scene.js`는 머리말에 읽는 순서(수학 → 효과음 → 방 데이터 → 셰이더 → 메시 · 텍스처 → 종이 손 → mount: 렌더러 → 생성 도우미 → 소품 → 방 → 손 → 동작 → 월드 업데이트 → 그리기 → 프레임 루프 → 입력 → 정리)를 적어 두었다.
 
-Vanilla JavaScript, HTML, CSS. 공개 사이트에는 npm, 빌드, React, Three.js, 서버, 데이터베이스 없음(npm과 Node 서버는 로컬 전용 `studio/`에만 있음). 외부 의존성은 선택적 CDN 폰트. 초기에는 Three.js/React Three Fiber/TypeScript/Blender를 검토했으나 오프라인 제약으로 네이티브 WebGL을 직접 구현. 마이그레이션은 필요와 사용자의 동의에 따라 결정, 현재 기능을 삭제하지 않는다.
+Vanilla JavaScript, HTML, CSS. 공개 사이트에는 npm, 빌드, React, Three.js, 서버, 데이터베이스 없음(npm과 Node 서버는 로컬 전용 `studio/`에만 있음). 외부 의존성은 선택적 CDN 폰트와 수식 페이지의 `lib/katex/`(직접 호스팅, v0.14). 초기에는 Three.js/React Three Fiber/TypeScript/Blender를 검토했으나 오프라인 제약으로 네이티브 WebGL을 직접 구현. 마이그레이션은 필요와 사용자의 동의에 따라 결정, 현재 기능을 삭제하지 않는다.
 
 ## 데이터 계약
 
@@ -48,7 +49,7 @@ v0.12부터 `projects.js`는 Portfolio Studio가 쓴다(Prettier 형식과 필�
 }
 ```
 
-위 예시는 가상의 데이터 구조 설명. `teamSize`, `duration` 옵션. `contributions`, `role`, `status`, `art`, `color` 등 이전 필드도 남아 있으나 별도 기여 박스는 없음. `content`가 없으면 cover/body/placeholder 블록을 자동 생성. 이미지 `ratio:'wide'`는 빈 자리 비율용(실제 이미지는 원본 비율). `storyBlock()`은 image/text/video/markdown/code를 처리(v0.12). markdown 블록은 `{type, md, html}`이며 `html`은 Studio가 markdown-it(raw HTML 끔)으로 만든 결과라 사이트는 파서를 불러오지 않는다. `html`이 없으면 `md`를 이스케이프한 문단으로 표시. code 블록 `{type, language, filename, code, caption}`은 이스케이프한 글자로만 표시. video는 `poster` 옵션. 새 유형은 명시적으로 추가. `links`와 `tags` 배열은 현 코드에서 필요. 상대 경로 사용, 사용자 입력은 `esc()`로 이스케이프. 외부 링크 URL 검증은 추후 보강.
+위 예시는 가상의 데이터 구조 설명. `teamSize`, `duration` 옵션. `contributions`, `role`, `status`, `art`, `color` 등 이전 필드도 남아 있으나 별도 기여 박스는 없음. `content`가 없으면 cover/body/placeholder 블록을 자동 생성. 이미지 `ratio:'wide'`는 빈 자리 비율용(실제 이미지는 원본 비율). `storyBlock()`은 image/text/video/markdown/code(v0.12)와 math/diagram/chart(v0.14)를 처리. markdown 블록은 `{type, md, html}`이며 `html`은 Studio가 markdown-it(raw HTML 끔, 펜스 코드 문법 강조, `$수식$`)으로 만든 결과라 사이트는 파서를 불러오지 않는다. `html`이 없으면 `md`를 이스케이프한 문단으로 표시. code 블록 `{type, language, filename, code, html, caption}`의 `html`은 highlight.js 강조 결과(없으면 `code`를 이스케이프해 표시). math `{type, tex, html, caption}`(KaTeX HTML+MathML), diagram `{type, source, alt, html, caption}`(Mermaid 13이 Node에서 만든 인라인 SVG, 색은 `--mermaid-*` CSS 변수), chart `{type, chart, title, xLabel, yLabel, data, alt, html, caption}`(Studio 자체 SVG, 데스크톱과 휴대폰용 두 장과 데이터 표). 원문 필드(`code`, `tex`, `source`, `data`)는 Studio 가져오기와 왕복 검사용으로 함께 남긴다. 페이지에 `.katex`가 있으면 `loadMathStyles()`가 `lib/katex/katex.min.css`를 한 번 붙이고, 로드 전에는 수식을 숨기며 실패하면 MathML을 보인다. video는 `poster` 옵션. 새 유형은 명시적으로 추가. `links`와 `tags` 배열은 현 코드에서 필요. 상대 경로 사용, 사용자 입력은 `esc()`로 이스케이프. 외부 링크 URL 검증은 추후 보강.
 
 ## 라우팅, 상태
 

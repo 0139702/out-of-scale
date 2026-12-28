@@ -843,6 +843,262 @@ footer a:hover {
   font-size: 13px;
   padding: 10px 0;
 }
+
+/* ── Technical blocks · 기술 블록 ──────────────────────────────────────────────────────────────────
+   Portfolio Studio writes the HTML (highlight.js, KaTeX, Mermaid, chart SVG). Only theme tokens are
+   used, so code, diagrams and charts follow Light, Dark and System like the rest of the page. */
+/* Syntax tokens: weight and tone, no extra hues. 문법 강조: 굵기와 명도만 쓴다. */
+.hljs-comment,
+.hljs-quote,
+.hljs-meta {
+  color: var(--text-muted);
+  font-style: italic;
+}
+.hljs-meta .hljs-keyword,
+.hljs-meta .hljs-string {
+  font-style: normal;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-type,
+.hljs-built_in,
+.hljs-literal,
+.hljs-section {
+  font-weight: 600;
+}
+.hljs-title,
+.hljs-title.function_,
+.hljs-title.class_ {
+  font-weight: 600;
+  color: var(--text);
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-symbol,
+.hljs-number,
+.hljs-attr,
+.hljs-attribute,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-params,
+.hljs-property {
+  color: var(--tag-text);
+}
+.hljs-deletion {
+  text-decoration: line-through;
+}
+.hljs-emphasis {
+  font-style: italic;
+}
+.hljs-strong {
+  font-weight: 600;
+}
+.story-figure {
+  max-width: 790px;
+  width: 100%;
+  align-self: center;
+  margin: 0;
+  padding: 16px 20px;
+}
+.story-figure figcaption {
+  color: var(--text-muted);
+  font-size: 13px;
+  padding: 10px 0 0;
+}
+/* Math. Hidden while the KaTeX stylesheet loads; MathML is shown if it fails. 수식 */
+.story-math {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.story-math .katex-display {
+  margin: 0.4em 0;
+}
+.story-md .story-math {
+  margin: 16px 0;
+}
+.katex {
+  font-size: 1.12em;
+}
+html[data-katex='loading'] .katex {
+  visibility: hidden;
+}
+html[data-katex='failed'] .katex-html {
+  display: none;
+}
+/* Diagrams: Mermaid colours are CSS variables, mapped to the theme. 구조도 */
+.story-diagram {
+  overflow-x: auto;
+  --mermaid-fontFamily: inherit;
+  --mermaid-fontSize: 15px;
+  --mermaid-background: var(--bg);
+  --mermaid-mainBkg: var(--bg-card);
+  --mermaid-nodeBorder: var(--text-muted);
+  --mermaid-nodeTextColor: var(--text);
+  --mermaid-primaryBorderColor: var(--text-muted);
+  --mermaid-primaryTextColor: var(--text);
+  --mermaid-textColor: var(--text);
+  --mermaid-lineColor: var(--text-muted);
+  --mermaid-arrowheadColor: var(--text-muted);
+  --mermaid-edgeLabelBackground: var(--bg);
+  --mermaid-flowchartEdgeLabelBackground: var(--bg);
+  --mermaid-flowchartEdgeLabelColor: var(--text);
+  --mermaid-stateBkg: var(--bg-card);
+  --mermaid-stateLabelColor: var(--text);
+  --mermaid-stateEdgeLabelBackground: var(--bg);
+  --mermaid-stateEdgeLabelColor: var(--text);
+  --mermaid-transitionColor: var(--text-muted);
+  --mermaid-transitionLabelColor: var(--text);
+  --mermaid-classText: var(--text);
+  --mermaid-actorBkg: var(--bg-card);
+  --mermaid-actorBorder: var(--text-muted);
+  --mermaid-actorTextColor: var(--text);
+  --mermaid-actorLineColor: var(--border);
+  --mermaid-signalColor: var(--text-muted);
+  --mermaid-signalTextColor: var(--text);
+  --mermaid-noteBkgColor: var(--tag-bg);
+  --mermaid-noteBorderColor: var(--border);
+  --mermaid-noteTextColor: var(--text);
+  --mermaid-canvasBkg: var(--bg);
+  --mermaid-canvasTextColor: var(--text);
+  --mermaid-dropShadow: none;
+  --mermaid-pie1: var(--text);
+  --mermaid-pie2: var(--text-muted);
+  --mermaid-pie3: var(--border);
+  --mermaid-pieStrokeColor: var(--bg);
+  --mermaid-pieOuterStrokeColor: var(--border);
+  --mermaid-pieTitleTextColor: var(--text);
+  --mermaid-pieSectionTextColor: var(--bg);
+  --mermaid-pieLegendTextColor: var(--text);
+  --mermaid-xyChartBackgroundColor: transparent;
+  --mermaid-xyChartXAxisLabelColor: var(--text-muted);
+  --mermaid-xyChartYAxisLabelColor: var(--text-muted);
+  --mermaid-xyChartXAxisLineColor: var(--border);
+  --mermaid-xyChartYAxisLineColor: var(--border);
+  --mermaid-xyChartXAxisTickColor: var(--border);
+  --mermaid-xyChartYAxisTickColor: var(--border);
+  --mermaid-xyChartYAxisTitleColor: var(--text-muted);
+}
+/* Undo the global icon rule (svg: 20px, stroke, no fill) for diagram and chart drawings. 아이콘 규칙 해제 */
+.story-diagram svg,
+svg.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--text);
+  fill: currentColor;
+  stroke: none;
+  stroke-width: 1;
+  stroke-linecap: butt;
+  stroke-linejoin: miter;
+}
+.story-diagram svg {
+  margin: 0 auto;
+}
+/* Charts: series differ by line pattern, marker and fill tone. 그래프 */
+.chart-title {
+  margin: 0 0 6px;
+  font-weight: 600;
+  font-size: 15px;
+}
+/* Studio writes a phone layout next to the desktop one for wide diagrams and for charts. 휴대폰용 배치 */
+.tech-narrow {
+  display: none;
+}
+@media (max-width: 600px) {
+  .tech-wide {
+    display: none;
+  }
+  .tech-narrow {
+    display: block;
+  }
+}
+svg.chart {
+  font-size: 13px;
+  font-family: inherit;
+}
+.chart-grid {
+  stroke: var(--border);
+}
+.chart-axis {
+  stroke: var(--text-muted);
+}
+.chart-tick,
+.chart-label,
+.chart-legend {
+  fill: var(--text-muted);
+}
+.chart-label,
+.chart-legend {
+  fill: var(--text);
+}
+.chart-line {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.chart-mark {
+  fill: var(--bg-card);
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+.chart-bar {
+  stroke: var(--text);
+  stroke-width: 1;
+}
+.chart-s1 {
+  fill: var(--text);
+}
+.chart-s2 {
+  fill: color-mix(in srgb, var(--text) 55%, var(--bg-card));
+}
+.chart-s3 {
+  fill: color-mix(in srgb, var(--text) 22%, var(--bg-card));
+}
+.chart-s4 {
+  fill: var(--bg-card);
+}
+.chart-data {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.chart-data summary {
+  cursor: pointer;
+  width: max-content;
+}
+.chart-data table {
+  border-collapse: collapse;
+  margin-top: 8px;
+  display: block;
+  overflow-x: auto;
+}
+.chart-data th,
+.chart-data td {
+  text-align: right;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+.chart-data th:first-child,
+.chart-data td:first-child {
+  text-align: left;
+}
+/* Only seen in the Studio preview: publishing is blocked while a block has an error. 미리보기 전용 */
+.tech-error {
+  color: var(--text);
+  background: var(--tag-bg);
+  border: 1px dashed var(--text-muted);
+  border-radius: 8px;
+  padding: 12px 14px;
+  font:
+    13px/1.5 ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    monospace;
+  white-space: pre-wrap;
+}
 .story-links {
   margin: 28px 0;
 }
@@ -863,8 +1119,10 @@ footer a:hover {
   .story-text {
     padding: 26px 4px;
   }
-  .story-code {
-    padding: 0 4px;
+  .story-code,
+  .story-figure {
+    padding-left: 4px;
+    padding-right: 4px;
   }
 }
 

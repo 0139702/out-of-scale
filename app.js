@@ -212,10 +212,35 @@
           .map(t => `<p>${esc(t)}</p>`)
           .join('')
       }</section>`;
-    // Code is shown as text, never run. 코드는 글자 그대로 보여 주고 실행하지 않는다.
+    // Code is shown as text, never run. Portfolio Studio adds highlight spans as `html` (highlight.js).
+    // 코드는 글자 그대로 보여 주고 실행하지 않는다. 문법 강조 HTML 은 Studio 가 미리 만든다.
     if (b.type === 'code' && b.code)
-      return `<figure class="story-code">${b.filename || b.language ? `<div class="story-code-head">${b.filename ? `<span>${esc(b.filename)}</span>` : ''}${b.language ? `<span>${esc(b.language)}</span>` : ''}</div>` : ''}<pre><code>${esc(b.code)}</code></pre>${b.caption ? `<figcaption>${esc(b.caption)}</figcaption>` : ''}</figure>`;
+      return `<figure class="story-code">${b.filename || b.language ? `<div class="story-code-head">${b.filename ? `<span>${esc(b.filename)}</span>` : ''}${b.language ? `<span>${esc(b.language)}</span>` : ''}</div>` : ''}<pre><code class="hljs">${b.html || esc(b.code)}</code></pre>${caption(b)}</figure>`;
+    // Math (KaTeX), diagrams (Mermaid SVG) and charts (SVG) also arrive as HTML written by Studio.
+    // 수식, 구조도, 그래프도 Studio 가 만든 HTML 로 온다.
+    if (b.type === 'math' && b.html)
+      return `<figure class="story-figure story-math">${b.html}${caption(b)}</figure>`;
+    if (b.type === 'diagram' && b.html)
+      return `<figure class="story-figure story-diagram">${b.html}${caption(b)}</figure>`;
+    if (b.type === 'chart' && b.html)
+      return `<figure class="story-figure story-chart">${b.html}${caption(b)}</figure>`;
     return '';
+  }
+  const caption = b => (b.caption ? `<figcaption>${esc(b.caption)}</figcaption>` : '');
+  // KaTeX's stylesheet and fonts load only on pages that contain math. Until it arrives the formulas
+  // stay hidden; if it fails, the MathML copy is shown instead. 수식이 있는 페이지에서만 KaTeX CSS 로드.
+  function loadMathStyles() {
+    if (!main.querySelector('.katex') || document.querySelector('link[data-katex]')) return;
+    const root = document.documentElement;
+    root.dataset.katex = 'loading';
+    const link = Object.assign(document.createElement('link'), {
+      rel: 'stylesheet',
+      href: 'lib/katex/katex.min.css',
+    });
+    link.dataset.katex = '';
+    link.onload = () => (root.dataset.katex = 'ready');
+    link.onerror = () => (root.dataset.katex = 'failed');
+    document.head.append(link);
   }
   function detail(p) {
     const blocks = p.content || [
@@ -224,6 +249,7 @@
       { type: 'image', src: '', alt: '', ratio: 'wide' },
     ];
     main.innerHTML = `<article class="story"><a class="back" href="#/">← Back to ${state.mode === 'gallery' ? 'gallery' : 'interactive view'}</a><header class="story-header"><div><h1>${esc(p.title)}</h1>${p.subtitle ? `<p class="story-subtitle">${esc(p.subtitle)}</p>` : ''}<p class="story-summary">${esc(p.summary)}</p><p class="story-meta">${metaItems(p.category, p.projectType, p.year, p.teamSize, p.duration)}</p>${tags(p)}</div><button class="plain-btn" data-save="${p.id}" aria-pressed="${saved.has(p.id)}">${icon('bookmark')} ${saved.has(p.id) ? 'Saved' : 'Save project'}</button></header><div class="story-content">${blocks.map(storyBlock).join('')}</div>${p.links.length ? `<div class="story-links">${p.links.map(l => `<a class="plain-btn" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)} ↗</a>`).join(' ')}</div>` : ''}<a class="back story-end" href="#/">← Back to projects</a></article>`;
+    loadMathStyles();
   }
 
   /* ── Routing · 라우팅 ──────────────────────────────────────────────────────────────────────────

@@ -36,7 +36,7 @@
 - 편집기나 시각화에 실제로 필요할 때만 라이브러리(예: markdown-it, DOMPurify, KaTeX, Mermaid, Chart.js)를 추가할 수 있다. 추가 전에 이유, 라이선스, 성능 영향, GitHub Pages 호환성을 확인해 문서에 적고, 해당 콘텐츠가 있는 페이지에서만 지연 로드한다.
 - Portfolio Studio(관리 도구)는 로컬 전용이며 Node.js 로컬 서버를 써도 된다. 공개 사이트에는 내보낸 공개 데이터만 들어가고, 관리 도구와 초안은 Pages 배포에서 분리한다.
 - GLB 지원은 외부 라이브러리 없이 자체 모듈(`face/glb.js`, `face/assets.js`, `face/lod.js`, `face/render.js`)로 한다(v0.13, Three.js 미도입. 이유: 기존 WebGL 컨텍스트의 깊이 버퍼, 카메라, 조명, 손 상호작용을 그대로 공유하고, 확장 기능 없는 단일 프리미티브 glTF라 파서가 작음). 모델 파일은 필요할 때만 지연 로드한다.
-- v0.12부터 `projects.js`는 Studio가 생성한다. 코드로 데이터를 고칠 때도 형식(Prettier, 폭 100)과 필드 순서를 유지하고, `node studio/test/roundtrip.mjs`로 왕복 검사를 한다. markdown-it은 Studio(Node)에서만 쓰고 공개 사이트에는 Markdown 파서를 넣지 않는다(HTML은 Studio가 미리 생성).
+- v0.12부터 `projects.js`는 Studio가 생성한다. 코드로 데이터를 고칠 때도 형식(Prettier, 폭 100)과 필드 순서를 유지하고, `node studio/test/roundtrip.mjs`로 왕복 검사를 한다. markdown-it, highlight.js, KaTeX, Mermaid는 Studio(Node)에서만 쓰고 공개 사이트에는 파서나 그래프 라이브러리를 넣지 않는다(HTML/SVG는 Studio가 미리 생성, v0.14). 공개 사이트에 더한 것은 수식 페이지에서만 지연 로드하는 `lib/katex/`(CSS, woff2)뿐이다. 버전은 고정하고 KaTeX를 바꾸면 `npm run vendor`를 다시 실행한다.
 
 ## 3. 먼저 읽을 문서
 

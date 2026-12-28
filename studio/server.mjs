@@ -11,7 +11,7 @@ import { dirname, extname, join, normalize, relative, resolve, sep } from 'node:
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
-import { readPublic, toWorkspace, toPublic, serialize, sha256, assertWorkspace, checkPublish, mediaRefs, diffPublic, ID_RE } from './lib/portfolio.mjs';
+import { readPublic, toWorkspace, toPublic, serialize, sha256, assertWorkspace, checkPublish, mediaRefs, diffPublic, ID_RE, prepareTechnical, technicalHtml, BLOCK_TYPES } from './lib/portfolio.mjs';
 
 const STUDIO = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(STUDIO, '..');
@@ -30,6 +30,9 @@ const MEDIA_EXT = ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif', '.mp4', '.
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.avif': 'image/avif', '.mp4': 'video/mp4', '.webm': 'video/webm', '.pdf': 'application/pdf', '.woff2': 'font/woff2', '.ico': 'image/x-icon' };
 // Public site files the preview may serve. 미리보기가 제공할 수 있는 공개 사이트 파일.
 const SITE_FILES = ['index.html', 'app.js', 'scene.js', 'style.css', 'projects.js'];
+// Public folders the preview also serves: the face renderer modules and vendored KaTeX CSS and fonts.
+// 미리보기가 함께 제공하는 공개 폴더: 얼굴 렌더러 모듈, KaTeX CSS 와 폰트.
+const SITE_DIRS = { 'face/': ['.js'], 'lib/': ['.css', '.woff2', '.txt'] };
 
 for (const d of [DRAFTS, BACKUPS, UPLOADS]) mkdirSync(d, { recursive: true });
 
@@ -248,12 +251,18 @@ async function handle(req, res) {
     if (rel === 'projects.js') {
       try {
         const ws = loadWorkspace();
+        await prepareTechnical(ws);
         return send(res, 200, serialize(toPublic(ws, { includeDrafts: true })), TYPES['.js'], frame);
       } catch (e) {
         return send(res, 500, `console.error(${JSON.stringify('Studio preview: ' + e.message)})`, TYPES['.js']);
       }
     }
     if (SITE_FILES.includes(rel)) return serveFile(res, join(ROOT, rel), frame);
+    const dir = Object.keys(SITE_DIRS).find(d => rel.startsWith(d));
+    if (dir) {
+      const f = SITE_DIRS[dir].includes(extname(rel).toLowerCase()) ? inside(join(ROOT, dir.slice(0, -1)), rel.slice(dir.length)) : null;
+      return f && existsSync(f) && statSync(f).isFile() ? serveFile(res, f, frame) : fail(res, 404, 'Not found');
+    }
     if (rel.startsWith('assets/')) {
       const f = mediaFile(rel);
       return f ? serveFile(res, f, frame) : fail(res, 404, 'Not found');
@@ -348,13 +357,26 @@ async function api(req, res, url, path) {
     saveWorkspace(restored);
     return send(res, 200, { workspace: restored, revision, ...publicState(restored) });
   }
+  if (route === 'POST /api/technical') {
+    // Checks one technical block for the editor: only the error comes back, the preview shows the result.
+    // 편집기용 기술 블록 검사. 오류만 돌려주고 결과는 미리보기에서 본다.
+    const { block } = await readJson(req);
+    if (!block || !BLOCK_TYPES.includes(block.type)) return fail(res, 400, 'Unknown block');
+    if (block.type === 'diagram') await prepareTechnical({ projects: [{ content: [block] }] });
+    const r = technicalHtml(block);
+    return send(res, 200, { error: r.error || '' });
+  }
   if (route === 'POST /api/publish/prepare') {
-    const { text, refs, ...plan } = preparePublish(loadWorkspace());
+    const ws = loadWorkspace();
+    await prepareTechnical(ws);
+    const { text, refs, ...plan } = preparePublish(ws);
     return send(res, 200, plan);
   }
   if (route === 'POST /api/publish/apply') {
     const { baseHash } = await readJson(req);
-    return send(res, 200, applyPublish(loadWorkspace(), baseHash));
+    const ws = loadWorkspace();
+    await prepareTechnical(ws);
+    return send(res, 200, applyPublish(ws, baseHash));
   }
   return fail(res, 404, 'Unknown API route');
 }

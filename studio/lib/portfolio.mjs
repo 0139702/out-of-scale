@@ -3,10 +3,11 @@
 import vm from 'node:vm';
 import { createHash, randomBytes } from 'node:crypto';
 import MarkdownIt from 'markdown-it';
+import { highlight, grammar, mathPlugin, renderMath, renderChart, diagramHtml, warmDiagrams } from './technical.mjs';
 
 export const SCHEMA_VERSION = 1;
 export const PUBLICATION = ['draft', 'published', 'archived'];
-export const BLOCK_TYPES = ['text', 'markdown', 'image', 'video', 'code'];
+export const BLOCK_TYPES = ['text', 'markdown', 'image', 'video', 'code', 'math', 'diagram', 'chart'];
 export const ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
 export const sha256 = text => createHash('sha256').update(text).digest('hex');
@@ -48,9 +49,12 @@ const BLOCK_ORDER = {
   markdown: ['type', 'md', 'html'],
   image: ['type', 'src', 'alt', 'ratio', 'caption'],
   video: ['type', 'src', 'poster', 'caption'],
-  code: ['type', 'language', 'filename', 'code', 'caption'],
+  code: ['type', 'language', 'filename', 'code', 'html', 'caption'],
+  math: ['type', 'tex', 'html', 'caption'],
+  diagram: ['type', 'source', 'alt', 'html', 'caption'],
+  chart: ['type', 'chart', 'title', 'xLabel', 'yLabel', 'data', 'alt', 'html', 'caption'],
 };
-const BLOCK_OPTIONAL = ['heading', 'caption', 'poster', 'filename', 'language', 'ratio'];
+const BLOCK_OPTIONAL = ['heading', 'caption', 'poster', 'filename', 'language', 'ratio', 'title', 'xLabel', 'yLabel'];
 const PROFILE_ORDER = ['name', 'headline', 'bio', 'education', 'interests', 'research', 'researchNote', 'learning', 'github', 'linkedin', 'email', 'resume'];
 const PROFILE_OPTIONAL = ['interests', 'research', 'researchNote', 'linkedin'];
 const PRIVATE_KEYS = ['publicationStatus', 'notes'];
@@ -66,7 +70,17 @@ const dropEmpty = (obj, keys) => {
   return obj;
 };
 
-const md = new MarkdownIt({ html: false, linkify: true, typographer: false });
+// Fenced code is highlighted like Code blocks; $math$ and $$math$$ go through KaTeX.
+// 펜스 코드는 코드 블록과 같이 강조하고, $수식$ 은 KaTeX 로 만든다.
+const md = new MarkdownIt({ html: false, linkify: true, typographer: false, highlight: (code, lang) => (grammar(lang) ? highlight(code, lang) : '') });
+md.use(mathPlugin);
+// The hljs class sets the token colours from style.css. hljs 클래스로 토큰 색을 맞춘다.
+const fence = md.renderer.rules.fence;
+md.renderer.rules.fence = (tokens, i, opts, env, self) => {
+  const lang = grammar(tokens[i].info.trim().split(/\s+/)[0]);
+  const html = fence(tokens, i, opts, env, self);
+  return lang ? html.replace('<code class="language-', '<code class="hljs language-') : html;
+};
 // The page title is the only h1: Markdown headings start at h2. 상세 제목만 h1, Markdown 제목은 h2부터.
 md.renderer.rules.heading_open = (tokens, i, opts, env, self) => {
   const t = tokens[i];
@@ -87,12 +101,34 @@ md.renderer.rules.link_open = (tokens, i, opts, env, self) => {
   }
   return linkOpen(tokens, i, opts, env, self);
 };
-export const renderMarkdown = text => md.render(String(text || '')).trim();
+export const renderMarkdown = (text, env = {}) => md.render(String(text || ''), env).trim();
+export const markdownErrors = text => {
+  const env = { errors: [] };
+  renderMarkdown(text, env);
+  return env.errors;
+};
+// Diagrams render asynchronously: call this before toPublic so they are cached. 내보내기 전에 호출.
+export const prepareTechnical = ws => warmDiagrams([...(ws.projects || []), ...(ws.trash || [])]);
+
+// The generated HTML of a technical block, with an error message when the source is invalid.
+// 기술 블록이 만드는 HTML. 원문이 잘못되면 error 를 함께 돌려준다.
+export function technicalHtml(b) {
+  if (b.type === 'code') return { html: highlight(b.code, b.language) };
+  if (b.type === 'math') {
+    if (!String(b.tex || '').trim()) return { error: 'Math: the formula is empty.', html: '' };
+    const r = renderMath(b.tex, true);
+    return r.error ? { ...r, error: 'Math: ' + r.error } : r;
+  }
+  if (b.type === 'diagram') return diagramHtml(b);
+  if (b.type === 'chart') return renderChart(b);
+  return { html: '' };
+}
 
 export function publicBlock(b) {
   const { id, ...rest } = b;
   const out = { ...rest };
   if (out.type === 'markdown') out.html = renderMarkdown(out.md);
+  if (['code', 'math', 'diagram', 'chart'].includes(out.type)) out.html = technicalHtml(out).html;
   dropEmpty(out, BLOCK_OPTIONAL);
   return ordered(out, BLOCK_ORDER[out.type] || ['type']);
 }
@@ -213,8 +249,11 @@ export function serialize(pub) {
     '   A project may carry `content`: an ordered sequence of blocks. Without it the detail page falls',
     '   back to the cover image and `body`. Block types:',
     "   { type: 'image', src, alt, ratio, caption }   { type: 'video', src, poster, caption }",
-    "   { type: 'text', heading, text }   { type: 'markdown', md, html }   { type: 'code', language, filename, code, caption }",
-    '   Markdown is rendered to `html` by Portfolio Studio (markdown-it, raw HTML off), so the site needs no parser.',
+    "   { type: 'text', heading, text }   { type: 'markdown', md, html }   { type: 'code', language, filename, code, html, caption }",
+    "   { type: 'math', tex, html, caption }   { type: 'diagram', source, alt, html, caption }",
+    "   { type: 'chart', chart, title, xLabel, yLabel, data, alt, html, caption }",
+    '   Portfolio Studio writes every `html` (markdown-it, highlight.js, KaTeX, Mermaid, its own chart SVG),',
+    '   so the site needs no parser. Math pages load lib/katex/katex.min.css on demand.',
     '   프로젝트마다 블록 순서를 `content` 로 둘 수 있다. 없으면 커버와 body 를 쓴다. */',
     '',
   ].join('\n');
@@ -263,7 +302,13 @@ export function checkPublish(ws, { mediaExists, sceneSource = '' }) {
       if (!BLOCK_TYPES.includes(b.type)) errors.push(`${where(p)}: unsupported block type "${b.type}".`);
       if (b.type === 'image' && b.src && !String(b.alt || '').trim()) warnings.push(`${where(p)}: an image has no alt text.`);
       for (const s of [b.src, b.poster]) if (s && !mediaExists(s)) errors.push(`${where(p)}: file not found: ${s}`);
-      texts.push(b.heading, b.text, b.md, b.caption);
+      if (b.type === 'markdown') for (const e of markdownErrors(b.md)) errors.push(`${where(p)}: ${e}`);
+      if (['math', 'diagram', 'chart'].includes(b.type)) {
+        const r = technicalHtml(b);
+        if (r.error) errors.push(`${where(p)}: ${r.error.split('\n')[0]}`);
+        if (b.type !== 'math' && !String(b.alt || '').trim()) warnings.push(`${where(p)}: a ${b.type} has no alt text.`);
+      }
+      texts.push(b.heading, b.text, b.md, b.caption, b.title);
     }
     if (p.image && !mediaExists(p.image)) errors.push(`${where(p)}: cover file not found: ${p.image}`);
     if (p.image && !String(p.imageAlt || '').trim()) warnings.push(`${where(p)}: the cover image has no alt text.`);
