@@ -47,4 +47,5 @@ GitHub Pages 설정은 Settings → Pages → Deploy from a branch → main / ro
 - 이 handoff의 `docs/references`는 제3자 이미지 및 사용자 디자인 시안을 담은 내부 개발 참고용. 공개 저장소에 그대로 커밋하거나 배포하지 말 것. 아래처럼 로컬 제외 규칙을 두거나 이미지 패키지는 저장소 외부에 보관. `.gitignore`는 이미 추적 중인 파일에는 적용되지 않는다.
 - 예시 `.git/info/exclude` 또는 `.gitignore`: `docs/references/`, `docs/previews/` (사용자가 공개 승인한 자체 제작 스크린샷만 별도 관리 가능).
 - 공개 연구 결과/모델/원본 데이터는 지도교수 및 팀 권한 확인. API key, 비밀번호, 개인 정보 금지. 실제 프로젝트 미디어와 CV의 공개 범위 검토.
+- 3D 모델: 공개 파일은 `assets/models/eliane/`(LOD0 2.27 MB, LOD1 0.94 MB, LOD2 0.40 MB, Papercraft 0.18 MB, 기준점 JSON 0.11 MB)만. High Poly(15.7 MB), ZIP, 렌더, 오프라인 뷰어는 `docs/local-assets/`에 두며 `.gitignore`와 `_config.yml`에서 제외. 모델은 상대 경로로 필요할 때만 받는다.
 - GitHub Pages 사이트 용량/대역폭 제한과 큰 영상·모델 최적화 고려. 압축 이미지 WebP, 필요시 영상 외부 호스팅, 3D lazy loading. 실제 페이지 배포 완료와 GPU 성능 검증은 별개.

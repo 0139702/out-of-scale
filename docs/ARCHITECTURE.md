@@ -7,6 +7,11 @@
 | 파일 | 책임 |
 |---|---|
 | index.html | 공통 상단바, #main, footer, 초기 테마, script 순서 |
+| face/glb.js | glTF 2.0 바이너리(GLB) 리더. 프리미티브 하나를 저장된 순서 그대로 읽음(재인덱싱, 정점 병합 없음). 확장 필수 항목, 노드 변환, 외부 이미지는 거부 |
+| face/assets.js | Éliane 에셋 관리: 파싱한 GLB는 페이지 전체 캐시(모드 전환 시 재다운로드 없음), GPU 버퍼와 텍스처는 WebGL 컨텍스트마다 생성과 해제. 파생 데이터(삼각형 모서리, 면적 가중 점 샘플, 기준점) 지연 생성. CPU용 삼각형별 색 |
+| face/lod.js | 투영된 흉상 높이(캔버스 px)로 LOD 선택, 경계마다 ±12% 히스테리시스 |
+| face/render.js | Éliane 전용 WebGL 프로그램과 얼굴 파이프라인 단계(아래 "Éliane") |
+| assets/models/eliane/ | 공개 모델: LOD0/1/2, Papercraft GLB, High Poly를 뺀 기준점 JSON, CREDITS.txt |
 | style.css | 공통 디자인 시스템, 갤러리, 상세, About, 3D 오버레이 |
 | projects.js | `window.PORTFOLIO`: settings, profile, rooms, projects |
 | app.js | 해시 라우팅, 카드, 검색/필터/정렬, 북마크, 테마, 장면 수명주기 |
@@ -73,6 +78,22 @@ v0.9.6: 프래그먼트 셰이더는 `OES_standard_derivatives`가 있으면 앞
 v0.9.7: `headPoint`는 단면 링 사이를 Catmull-Rom으로 보간(맨 위 구간은 r² 선형)하고 입술·콧방울·눈꺼풀·턱 주름 가우시안을 더 조각한다. `geometry`의 `head`는 WebGL 72×52(CPU 36×24, 링은 sin 분포로 양 극에서 촘촘), `headLow`는 같은 면 위의 12×9 로우폴리. 버텍스 셰이더가 메시 로컬 좌표 `vL`을 넘기고, 프래그먼트 셰이더는 소품별 `uFaceKind`(o.fk: 1 매끈 머리, 2 로우폴리 머리, 3 피부, 4 홍채, 5 마커, 6 점 먼지, 7 입술, 8 셔츠, 9 흰자)와 `uGrid`(와이어 격자), 프레임별 `uFace`/`uFacePrev`/`uScan`으로 단계별 렌더링을 한다(스캔 라인 위는 새 단계, 아래는 이전 단계, discard로 메시 교체). 피부 텍스처는 `skinTex(vL)` 절차 함수, 포인트 클라우드는 월드 셀 해시 점, 랜드마크는 로컬 xy 셀 해시 점. 단계는 `worldState.variants['research-head']`에서 `faceOf`로 계산(0 마네킹, 1–7 순환), `faceStages`가 상태 문구. 프래그먼트 정밀도는 가능하면 highp. 시계 `warp` 스프링 목표는 클릭당 24π(시침 한 바퀴). 효과음 `chirp`/`chirpOff`(아두이노), `scan`(단계 전환).
 
 WebGL 셰이더는 월드 좌표, normal, UV, procedural pattern, local light, emissive, alpha, debug. 실패 시 동일 메시를 Canvas 2D CPU painter sort로 투영. 깊이 순서/텍스처/조명 차이와 성능 한계가 있다. 최종 실패 시 2D 방 UI. CPU=Central Processing Unit(중앙 처리 장치), GPU=Graphics Processing Unit(그래픽 처리 장치).
+
+## Éliane (v0.13)
+
+- 스크립트 순서: projects.js → face/glb.js → face/assets.js → face/lod.js → face/render.js → scene.js → app.js. `window.OOSFace`가 없거나 프로그램 컴파일 또는 모든 LOD 로드가 실패하면 scene.js는 절차적 마네킹(이전 얼굴 객체, `o.legacy`)과 이전 단계 라벨로 돌아간다.
+- 장면 객체: `research-head` 소품 안의 `kind: 'eliane'` 객체 하나(`o.eliane`). 기존 `anim = 'head'` 경로로 hover 회전(`rotY`)을 받는다. WebGL `draw()`는 이 객체를 건너뛰고, 불투명 패스 직후 `drawFace()`가 `face/render.js`로 그린 뒤 `gl.useProgram(prog)`로 돌려준다. 렌더러는 끝날 때 텍스처 유닛 0을 활성으로, 자기 속성 배열을 꺼 둔다.
+- 배치: 균일 스케일 3.12(v0.13 초안 2.4에서 +30%), 모델 y −0.218 m(받침 바닥)을 위 원판(y 0.995)에, 받침 바닥 중심(모델 z −0.069 m)을 소품 중심에. 윗면 y ≈ 2.08. 상수는 `ELIANE`.
+- 받침대(`ELIANE.pedestal`): 같은 계단식 구성. 위 원판 = 흉상 받침 폭(0.342 m × 스케일) + 0.08(스케일 3.12에서 1.15), 아래 원판은 최대 0.19 바깥으로(판 안쪽 0.06까지), 그 간격이 0.08보다 좁아질 때만 판과 블록이 넓어짐(3.12에서 판 1.29, 블록 1.41). 놋쇠 명판은 블록 앞면을 따라감.
+- Focus 보기: `focus = { saved }`. 진입은 패널 버튼 'Focus on Éliane'(`.touch-focus`, 소품 목록 `.touch-action`과 구분). 카메라 목표는 머리와 어깨 중앙, 화면 높이 1.45 단위(세로 화면은 폭 1.5 단위로 맞추고 패널 위로 올림). 확대 0.3–4, 기울기 −0.05–0.9, 좌우 회전은 정면 기준 ±1.25 rad(방 벽이 끼지 않게). 일반 보기의 확대 6–38과 기울기 0.27–1.35는 그대로(`zoomClamp`, `pitchClamp`, `yawClamp`). 패널은 이름, 부제, 설명 한 번, 8개 보기 버튼(`.stage-action`, `aria-pressed`). 보기 버튼은 손과 회전 반동 없이 바로 전환(`setFaceStage`), 흉상 클릭은 기존처럼 다음 단계. Escape와 ×는 저장한 카메라로 복귀, Overview와 다른 방 선택은 Focus 해제. 장면을 다시 열 때는 Focus 전 카메라를 기억.
+- 스캔 라인 두께는 화면 픽셀 기준(`uScanW`, 약 3 px).
+- 셰이더: 같은 정점 변환(uAxis → yaw → 위치), 같은 조명 입력(키 라이트와 `uKeyRect` 반전, 방 조명과 카메라 플래시, 스포트라이트 4개, 밤). 기본색 sRGB → 선형, 노멀 맵(탄젠트 공간, `normalTexture.scale`, 비트탄젠트 = cross(N, T) × w), metallicRoughness(G 거칠기, B 금속성), GGX + Smith + Schlick, 환경 반사는 Karis 근사, ACES filmic(노출 1.03) 후 sRGB. 툴바 Normals/Unlit 보기 지원.
+- 텍스처: WebGL 1 밉맵을 위해 2의 거듭제곱이 아닌 맵(1536, 768, 384)은 다음 거듭제곱으로 확대 리샘플(내용 변경 없음). 뒤집기, 프리멀티플라이, 색 공간 변환 없이 업로드. 이방성 필터 최대 8.
+- LOD: `face/lod.js` 경계 LOD1 88 px, LOD0 168 px(±12%). 실측 흉상 높이(스케일 3.12, 1280×800, DPR 1): 전체 집 약 62 px, 방 129 px, 방 최대 확대 183 px, Focus 599 px, Focus 최대 확대 1990 px(LOD0). 390 px 휴대폰: 방 77 px(LOD2), Focus 464 px(LOD0). 필요한 LOD가 로딩 중이면 가장 가까운 준비된 LOD를 그린다. Low poly 단계는 항상 LOD2, Papercraft 단계는 Papercraft GLB.
+- 단계(`faceStage`, 8개 순환, `faceOf = v % 8`): 0 Rendered, 1 Clay, 2 Wireframe(고유 모서리 LINES, 화면 밀도에 따른 불투명도), 3 Low poly, 4 Point cloud(14,000점, 결정적 난수, 뒷면 점 제거), 5 Landmarks(68점 + 윤곽선), 6 Mocap markers(48점), 7 Papercraft. 스캔 라인 전환은 이전 단계를 스캔 아래(clip −1), 새 단계를 위(clip +1)로 두 번 그린다. 마네킹 대체 시 `legacyStage()`로 이전 번호에 대응.
+- 기준점: `Eliane_LOD_anchors.json`의 해당 모델 `vertices × barycentric`을 로드한 정점으로 다시 계산(원본 xyz와 최대 오차 약 3×10⁻⁶ mm, Node 검사).
+- CPU 대체: 흉상 객체에 `zb: -0.02`(받침 원판 뒤에 그려지지 않도록 정렬 보정, `onTop`과 같은 방식). LOD2(또는 Papercraft) 메시를 scene.js 형식(8 float)으로 바꾸고 기본색 맵 256 px 사본에서 삼각형별 색을 뽑아 `addFace(..., col)`로 칠한다. Rendered와 Papercraft 외 단계는 점토 색.
+- 수치(로컬 Chrome, Intel UHD Graphics 770, ANGLE D3D11, 실측): 첫 표시 LOD2 받기와 파싱 약 46–69 ms, 업로드 약 35–75 ms. 그리기 호출 1(Rendered, Clay, Papercraft, Point cloud), 2(Wireframe, Low poly, Mocap markers), 3(Landmarks). 삼각형 2,993 / 9,796 / 28,748 / 790. 궤도 회전 중 약 60 fps(디스플레이 상한). GPU 메모리(추정): LOD2 약 7 MB, LOD1 약 13 MB, LOD0 약 29 MB(텍스처 밉맵 포함), 한 번 올린 LOD는 장면이 닫힐 때 해제.
 
 ## 알려진 기술 부채
 

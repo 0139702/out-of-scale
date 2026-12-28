@@ -1685,6 +1685,68 @@
         ].map(k => [k, makeTexture(gl, k)]),
       );
 
+      /* ── Éliane bust (face/*.js) · 연구실 흉상 모델 ─────────────────────────────────────────────── */
+      // Files load lazily from assets/models/eliane/. If the modules are missing, the program fails to
+      // compile or a file fails to load, the procedural mannequin takes her place and nothing else changes.
+      const F = window.OOSFace;
+      let faceAssets = null,
+        faceRenderer = null,
+        faceFailed = false;
+      if (F?.createAssets)
+        try {
+          faceAssets = F.createAssets(gl);
+          if (gl) faceRenderer = F.createRenderer(gl, faceAssets);
+        } catch (e) {
+          console.warn('[face] renderer unavailable, using the procedural bust:', e.message || e);
+          faceAssets?.dispose();
+          faceAssets = faceRenderer = null;
+        }
+      const faceModel = !!faceAssets,
+        faceLod = faceModel ? F.createLOD() : null;
+      // Placement: uniform scale (base 0.342 m wide); model y −0.218 m is her base, set on the top disc.
+      const ELIANE = {
+        scale: 3.12,
+        minY: -0.218,
+        maxY: 0.1313,
+        cz: -0.069,
+        plinth: 0.995,
+        baseW: 0.342,
+      };
+      ELIANE.y = ELIANE.plinth - ELIANE.minY * ELIANE.scale;
+      ELIANE.top = ELIANE.y + ELIANE.maxY * ELIANE.scale;
+      ELIANE.pedestal = (() => {
+        if (!faceModel) return { block: [1.38, 1.31], plate: [1.26, 1.19], disc: 1.02, top: 0.83 };
+        // the lower disc steps out up to 0.19 (as before) but stays inside the plate; only when that step
+        // would drop under 0.08 do the plate and block widen
+        const top = Math.max(0.83, ELIANE.baseW * ELIANE.scale + 0.08),
+          plate = Math.max(1.26, top + 0.14),
+          disc = Math.min(top + 0.19, plate - 0.06),
+          block = Math.max(1.38, plate + 0.12);
+        return { block: [block, block - 0.07], plate: [plate, plate - 0.07], disc, top };
+      })();
+      meshes.eliane = { a: new Float32Array(0), idx: [] }; // CPU mesh is swapped in once LOD2 loads
+      const faceActive = () => faceModel && !faceFailed;
+      if (faceModel) {
+        faceAssets.onChange(() => {
+          const st = ['LOD2', 'LOD1', 'LOD0'].map(faceAssets.state);
+          if (
+            !faceFailed &&
+            !st.includes('ready') &&
+            !st.includes('loading') &&
+            st.includes('failed')
+          ) {
+            // No level of detail could load: bring back the procedural mannequin and its title.
+            faceFailed = true;
+            const p = props.find(q => q.id === 'research-head');
+            if (p) Object.assign(p, { title: 'Face Rendering Demo', height: 2.65 });
+            if (selected) setPanel();
+          }
+          dirty = true;
+          wake();
+        });
+        faceAssets.request(gl && remembered?.selected === 'research' ? 'LOD1' : 'LOD2');
+      }
+
       /* ── Objects and the typing screen · 오브젝트 목록과 코드 타이핑 화면 ───────────────────────────────── */
       let objects = [],
         props = [],
@@ -2969,25 +3031,41 @@
       teapotProp('graphics-teapot', -0.62, 0.92, -5.8);
 
       /* ── Research room · 연구실 ──────────────────────────────────────────────────────────────── */
-      // The face is a procedural rendering demo, not research output, and links to no project.
+      // The bust is Éliane, a character model drawn from its own GLB files (face/*.js). Her stages are
+      // graphics visualizations, not research output, and the prop links to no project. The older
+      // procedural mannequin below is kept only as the fallback when the model cannot load.
       // Published research projects can later attach to the computer or evidence board here.
-      // 얼굴은 절차적 렌더링 데모이며 연구 결과물이 아니다. 공개된 연구는 이후 이 방의 소품에 연결한다.
+      // 흉상은 GLB 모델 Éliane 이며 단계 전환은 시각화 데모다. 절차적 마네킹은 로드 실패 시 대체물로만 남긴다.
       room = plans[2];
       prop(
         'research-head',
-        'Face Rendering Demo',
+        faceModel ? 'Éliane' : 'Face Rendering Demo',
         4.8,
         3.25,
         1.65,
         1.55,
-        2.65,
+        faceModel ? ELIANE.top + 0.07 : 2.65,
         (x, z) => {
-          box(x, 0.38, z, 1.38, 0.74, 1.31, '#444c55');
-          box(x, 0.77, z, 1.26, 0.07, 1.19, '#a8b0b3');
-          cyl(x, 0.87, z, 1.02, 0.14, 1.02, '#333c47');
-          cyl(x, 0.96, z, 0.83, 0.07, 0.83, '#788992');
-          box(x, 0.5, z + 0.66, 0.46, 0.11, 0.015, '#c9a95a');
-          box(x, 0.5, z + 0.668, 0.36, 0.025, 0.004, '#6d5a2e');
+          // The same stepped pedestal (block, plate, two discs, brass plaque). With Éliane the top disc is
+          // her base width plus a small margin and the steps below keep their spacing; the block and plate
+          // only grow if the discs would outgrow them.
+          const P = ELIANE.pedestal;
+          box(x, 0.38, z, P.block[0], 0.74, P.block[1], '#444c55');
+          box(x, 0.77, z, P.plate[0], 0.07, P.plate[1], '#a8b0b3');
+          cyl(x, 0.87, z, P.disc, 0.14, P.disc, '#333c47');
+          cyl(x, 0.96, z, P.top, 0.07, P.top, '#788992');
+          box(x, 0.5, z + P.block[1] / 2 + 0.005, 0.46, 0.11, 0.015, '#c9a95a');
+          box(x, 0.5, z + P.block[1] / 2 + 0.013, 0.36, 0.025, 0.004, '#6d5a2e');
+          if (faceModel) {
+            // Éliane stands on the top disc (y 0.995). Her base (0.342 × 0.188 m, centred at z −0.069 m in
+            // model space) is centred on the disc, so turning her keeps it on the pedestal.
+            const k = ELIANE.scale,
+              // CPU painter sort: she rests on the disc, so her triangles are drawn after its large cap
+              // (zb, as onTop() does for things on a surface; WebGL uses the depth buffer instead)
+              o = add('eliane', x, ELIANE.y, z - ELIANE.cz * k, k, k, k, '#d9d5cd', { zb: -0.02 });
+            o.eliane = true;
+            o.anim = 'head';
+          }
           const first = objects.length; // bust group, not a set of intersecting face spheres
           // Mannequin bust. fk tells the shader what each piece is in the face pipeline: 1 smooth head, 2
           // low-poly head, 3 skin, 4 eye detail (rendered stage only), 5 marker, 6 point-cloud dust, 7 lip,
@@ -3079,7 +3157,10 @@
             o.fk = 6;
             o.di = i;
           }
-          for (const o of objects.slice(first)) o.anim = 'head';
+          for (const o of objects.slice(first)) {
+            o.anim = 'head';
+            o.legacy = !!faceModel; // hidden unless the model fails to load
+          }
         },
         null,
       );
@@ -3775,7 +3856,20 @@
         facePrev = 0,
         faceScan = -10,
         faceAt = -1e9;
-      const faceStages = [
+      // Éliane's stages (face/render.js). The model has no rig, so there is no speaking stage; the procedural
+      // mannequin keeps its own eight stages and is shown through legacyStage() when the model fails.
+      const elianeStages = [
+          'Rendered: her own textures and materials',
+          'Clay: the same triangles without textures',
+          'Wireframe: the actual triangle edges of the mesh',
+          'Low poly: the 2,993 triangle level of detail, flat shaded',
+          'Point cloud: points sampled across the triangle surfaces',
+          'Landmarks: 68 facial feature points on the mesh',
+          'Mocap markers: 48 marker positions on the surface',
+          'Papercraft: a separate 790 triangle paper model',
+        ],
+        legacyStage = s => (faceModel ? [6, 0, 2, 3, 4, 5, 1, 7][s] : s),
+        faceStages = [
           'Mannequin: a procedurally generated face',
           'Speaking: procedural mouth motion, not research output',
           'Geometry: smooth quad mesh and its wireframe',
@@ -3785,7 +3879,8 @@
           'Rendered: scattering skin, real eyes and strand-lit hair',
           'Papercraft: the textured face on a low-poly mesh',
         ],
-        faceOf = v => (v ? ((v - 1) % 7) + 1 : 0);
+        faceOf = v => (faceModel ? v % 8 : v ? ((v - 1) % 7) + 1 : 0),
+        faceLabel = s => (faceActive() ? elianeStages[s] : faceStages[legacyStage(s)]);
       function handRig(f, r, n, ps, th) {
         const out = [],
           lens = [0.5, 0.57, 0.53, 0.43],
@@ -3961,7 +4056,8 @@
         if (p.action === 'face') {
           // a tap on the crown, slightly forward of the top so the fingertip stays in view
           const ang = springs['turn:' + p.id]?.x || 0;
-          return [p.x + Math.sin(ang) * 0.12, 2.6 - 0.02 * handDip, p.z + Math.cos(ang) * 0.12];
+          const top = faceActive() ? ELIANE.top - 0.03 : 2.6;
+          return [p.x + Math.sin(ang) * 0.12, top - 0.02 * handDip, p.z + Math.cos(ang) * 0.12];
         }
         if (p.action === 'robot') return [p.x + 0.12, 1.9, p.z + 0.05];
         if (p.id === 'graphics-crt') return [1.1, 1.12, -4.71];
@@ -4141,7 +4237,7 @@
             computer: on ? 'Screen off' : 'Screen on',
             screen: on ? 'Television off' : 'Television on',
             robot: on ? 'Awake' : 'Resting',
-            face: faceStages[faceOf(worldState.variants[p.id] || 0)],
+            face: faceLabel(faceOf(worldState.variants[p.id] || 0)),
             map: on ? 'Route lit' : 'Route dimmed',
             drawer: drawerLabel(p),
             chair: on ? 'Pulled out' : 'Tucked in',
@@ -4176,6 +4272,7 @@
       // When the view is zoomed far out (or the window is narrow), touching something eases the camera in
       // towards it.
       function focusOn(p) {
+        if (focus) return;
         const sp = goal.distance / Math.min(1, aspect / 1.34);
         if (sp <= 12.5) return;
         goal.distance = Math.max(6, (goal.distance * 10) / sp);
@@ -4207,7 +4304,10 @@
           held = held === p.id ? null : p.id;
           pulse = null;
           if (held) sfx('pick');
-          say(p.title, held ? 'Lifted. Arrow keys move it; click or Escape puts it down.' : 'Put down');
+          say(
+            p.title,
+            held ? 'Lifted. Arrow keys move it; click or Escape puts it down.' : 'Put down',
+          );
           wake();
           return;
         }
@@ -4299,8 +4399,9 @@
           worldState.variants[p.id] = (worldState.variants[p.id] || 0) + 1;
           faceStage = faceOf(worldState.variants[p.id]);
           faceAt = now;
+          syncStageButtons();
           kick('turn:' + p.id, 1.1);
-          if (faceStage === 1) {
+          if (!faceActive() && legacyStage(faceStage) === 1) {
             talkStart = now;
             talkUntil = now + 2400;
             sfx('murmur');
@@ -4457,13 +4558,28 @@
             faceStage = faceOf(worldState.variants[id] || 0);
             const ft = (now - faceAt) / 850;
             if (ft < 1 && !reduced) {
-              faceScan = lerp(2.8, 0.9, smoothstep(0, 1, ft));
+              // the scan sweeps from just above the bust to its base (Éliane is shorter than the mannequin)
+              faceScan = faceActive()
+                ? lerp(ELIANE.top + 0.05, ELIANE.plinth - 0.01, smoothstep(0, 1, ft))
+                : lerp(2.8, 0.9, smoothstep(0, 1, ft));
               animating = true;
             } else {
               faceScan = -10;
               facePrev = faceStage;
             }
-            if (faceStage === 4 && selected === 'research' && !reduced) animating = true;
+            if (
+              !faceActive() &&
+              legacyStage(faceStage) === 4 &&
+              selected === 'research' &&
+              !reduced
+            )
+              animating = true; // the mannequin's drifting point dust
+            if (faceActive()) {
+              // Levels of detail load when the size on screen asks for them (drawFace). The anchor table and
+              // the papercraft model are fetched a stage or two before they are shown.
+              if (faceStage >= 4) faceAssets.anchors(faceLod.level);
+              if (faceStage >= 6) faceAssets.request('Papercraft');
+            }
           } // face pipeline: the scan line sweeps the next stage in from the top
           else if (p.action === 'robot') {
             S[id] = spring('turn:' + id, worldState.power[id] ? 0.5 : 0, dt, 70, 0.5);
@@ -4768,6 +4884,20 @@
               applyGroup(o, [robot.x + side * 0.45, 1.12, robot.z], axisAngle([0, 0, 1], ang));
           }
           if (o.anim === 'head') {
+            if (o.legacy && faceActive()) o.hidden = true;
+            if (o.eliane) {
+              if (!faceActive()) o.hidden = true;
+              else if (!gl) {
+                // CPU: LOD2 (or the papercraft) with one colour per triangle in the textured stages
+                const paper = faceStage === 7 && faceAssets.ready('Papercraft'),
+                  sl = paper || faceAssets.ready('LOD2');
+                if (!sl) o.hidden = true;
+                else {
+                  o.mesh = sl.gpu.mesh;
+                  o.triColors = faceStage === 0 || paper ? sl.gpu.colors : null;
+                }
+              }
+            }
             if (o.part === 'jaw') o.pos[1] -= jaw * 0.04;
             if (o.part === 'mouth') {
               o.scale[1] = o.baseScale[1] * Math.max(0.05, jaw);
@@ -4778,7 +4908,7 @@
               o.pos[1] += Math.sin(now * 0.0009 + o.di * 1.7) * 0.03;
             }
             if (!gl && o.fk) {
-              const s = faceStage,
+              const s = legacyStage(faceStage),
                 lo = s === 3 || s === 7;
               if (
                 (o.fk === 1 && lo) ||
@@ -4928,7 +5058,8 @@
         viewDir = null,
         aspect = 1,
         span = 25,
-        rect = null;
+        rect = null,
+        focus = null; // Éliane focus view: { saved } holds the camera to return to
       const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
       function updateTheme() {
         nightGoal =
@@ -4952,6 +5083,7 @@
         }
         panel.hidden = false;
         panel.replaceChildren();
+        if (focus) return focusPanel();
         let top = document.createElement('div');
         top.className = 'scene-panel-top';
         let t = document.createElement('h2');
@@ -4997,11 +5129,117 @@
           b.onfocus = () => setHover(p.id);
           b.onblur = () => setHover(null);
           panel.append(b);
+          if (p.id === 'research-head' && faceActive()) {
+            const f = document.createElement('button');
+            f.className = 'touch-focus';
+            f.textContent = 'Focus on Éliane';
+            f.title = 'A close view of the bust. Escape returns.';
+            f.onclick = enterFocus;
+            panel.append(f);
+          }
         }
+      }
+
+      /* ── Éliane focus view · 얼굴 모형 집중 보기 ───────────────────────────────────────────────── */
+      // A camera of its own around the bust, with its own zoom and tilt limits, so the house keeps its
+      // minimum distance. Touching her still steps the stages; the panel also picks a stage directly
+      // (no hand, no turn). Escape, × or Overview leave; the camera eases back to where it was.
+      const FOCUS = { span: 1.45, yaw: 0.3, pitch: 0.1, zoom: [0.3, 4], tilt: [-0.05, 0.9] };
+      function zoomClamp(d) {
+        return focus ? clamp(d, ...FOCUS.zoom) : clamp(d, 6, 38);
+      }
+      // in focus the camera stays in front of her, so the room's walls never come between
+      function yawClamp(v) {
+        return focus ? clamp(v, FOCUS.yaw - 1.25, FOCUS.yaw + 1.25) : v;
+      }
+      function pitchClamp(v) {
+        return focus ? clamp(v, ...FOCUS.tilt) : clamp(v, 0.27, 1.35);
+      }
+      function focusTarget() {
+        // model point (0, −0.045, −0.06) m: the middle of the head and shoulders
+        const o = objects.find(q => q.eliane),
+          k = ELIANE.scale;
+        return [o.basePos[0], ELIANE.y - 0.045 * k, o.basePos[2] - 0.06 * k];
+      }
+      function enterFocus() {
+        if (!faceActive() || focus) return;
+        if (selected !== 'research') selectRoom('research');
+        focus = { saved: structuredClone(goal) };
+        held = null;
+        // frame the bust by height on wide screens and by width (1.5 units) on portrait phones, where the
+        // bust is also lifted above the room panel at the bottom
+        const sp = Math.max(FOCUS.span, 1.5 / aspect),
+          t = focusTarget();
+        if (aspect < 0.8) t[1] -= sp * 0.14;
+        goal.target = t;
+        goal.distance = zoomClamp(sp * Math.min(1, aspect / 1.34));
+        goal.yaw = FOCUS.yaw;
+        goal.pitch = FOCUS.pitch;
+        setPanel();
+        say('Éliane', 'Facial Geometry Study. Touch her for the next view, Escape to return.');
+        wake();
+      }
+      function exitFocus() {
+        if (!focus) return;
+        goal = focus.saved;
+        focus = null;
+        setPanel();
+        say('Research', 'Touch an object or open a project label.');
+        wake();
+      }
+      function setFaceStage(s) {
+        const p = propById['research-head'];
+        facePrev = faceStage;
+        worldState.variants[p.id] = s;
+        faceStage = s;
+        faceAt = performance.now();
+        sfx('scan');
+        say(p.title, faceLabel(s));
+        syncStageButtons();
+        wake();
+      }
+      function syncStageButtons() {
+        panel
+          .querySelectorAll('.stage-action')
+          .forEach((b, i) => b.setAttribute('aria-pressed', i === faceStage));
+      }
+      function focusPanel() {
+        const top = document.createElement('div'),
+          t = document.createElement('h2'),
+          x = document.createElement('button'),
+          sub = document.createElement('div'),
+          d = document.createElement('p'),
+          h = document.createElement('div');
+        top.className = 'scene-panel-top';
+        t.textContent = 'Éliane';
+        x.className = 'scene-close';
+        x.textContent = '×';
+        x.setAttribute('aria-label', 'Leave the focus view');
+        x.onclick = exitFocus;
+        top.append(t, x);
+        sub.className = 'scene-panel-sub';
+        sub.textContent = 'Facial Geometry Study';
+        d.textContent =
+          'An original character bust on the MakeHuman base mesh, drawn from its own GLB files. ' +
+          'Each view shows the same model another way. A visualization demo, not research output.';
+        h.className = 'touch-heading';
+        h.textContent = 'Views';
+        panel.append(top, sub, d, h);
+        const cur = faceOf(worldState.variants['research-head'] || 0);
+        elianeStages.forEach((label, i) => {
+          const b = document.createElement('button');
+          b.className = 'stage-action';
+          b.textContent = label.split(':')[0];
+          b.title = label;
+          b.setAttribute('aria-pressed', i === cur);
+          b.onclick = () => setFaceStage(i);
+          panel.append(b);
+        });
       }
       function selectRoom(id) {
         const r = roomById(id);
         if (!r) return;
+        focus = null;
         selected = id;
         held = null;
         pulse = null;
@@ -5018,6 +5256,7 @@
         wake();
       }
       function reset() {
+        focus = null;
         held = null;
         pulse = null;
         grabDrag = null;
@@ -5096,7 +5335,7 @@
 
       /* ── WebGL draw · WebGL 그리기 ───────────────────────────────────────────────────────────── */
       function draw(o) {
-        if (o.hidden) return;
+        if (o.hidden || o.eliane) return; // Éliane has her own program: drawFace()
         const m = meshes[o.kind];
         gl.bindBuffer(gl.ARRAY_BUFFER, m.vb);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib);
@@ -5135,6 +5374,66 @@
         gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
       }
 
+      // Éliane: pick the level of detail from her projected height, then draw with face/render.js and hand
+      // the context back to the scene program.
+      const faceBox = (() => {
+        const k = ELIANE.scale,
+          out = [];
+        for (const x of [-0.172, 0.172])
+          for (const y of [ELIANE.minY, ELIANE.maxY])
+            for (const z of [-0.198, 0.046]) out.push([x * k, y * k, z * k]);
+        return out;
+      })();
+      function faceScreenHeight(o) {
+        const c = Math.cos(o.rot),
+          s = Math.sin(o.rot);
+        let lo = Infinity,
+          hi = -Infinity;
+        for (const [x, y, z] of faceBox) {
+          const q = transform(VP, [
+              c * x + s * z + o.pos[0],
+              y + o.pos[1],
+              -s * x + c * z + o.pos[2],
+            ]),
+            ny = q[1] / q[3];
+          lo = Math.min(lo, ny);
+          hi = Math.max(hi, ny);
+        }
+        return ((hi - lo) / 2) * canvas.height;
+      }
+      const faceInfo = { lod: null, model: null, draws: 0, triangles: 0, bustPx: 0 };
+      function drawFace(spotU) {
+        if (!faceRenderer || !faceActive()) return;
+        const o = objects.find(q => q.eliane);
+        if (!o || o.hidden) return;
+        const bustPx = faceScreenHeight(o),
+          lod = faceLod.update(bustPx),
+          r = roomById(o.room),
+          [a, b, c, d] = r.rect;
+        const shown = faceRenderer.draw(
+          {
+            VP,
+            view: V.mul(viewDir, -1),
+            night,
+            keyRect: roomRect('graphics'),
+            lightPos: [(a + c) / 2, 2.55, b + (d - b) * 0.42],
+            lightColor: rgb(r.light).map(
+              v => v * (lerp(0.04, 1, roomLight[r.id] ?? 1) + (roomFlash[r.id] || 0)),
+            ),
+            highlight: hover && hover === o.room ? 1 : hoverWeights[o.prop] || 0,
+            bustPx,
+            pxWorld: span / canvas.height, // world units per canvas pixel (ortho camera)
+            debug,
+            ...spotU,
+          },
+          { pos: o.pos, rot: o.rot, axis: o.axis || identity, scale: o.scale[0] },
+          { stage: faceStage, prev: facePrev, scan: faceScan, scanning: faceScan > -5, lod },
+        );
+        Object.assign(faceInfo, faceRenderer.stats, { lod, bustPx: Math.round(bustPx), shown });
+        F.live = faceInfo; // read by the browser checks (draw calls, triangles, level of detail)
+        gl.useProgram(prog);
+      }
+
       /* ── CPU fallback renderer · CPU 대체 렌더러 ───────────────────────────────────────────────── */
       // Canvas 2D fallback: transform the same 3D mesh geometry on the CPU.
       // This is a painter-sort preview renderer, not a static image or a GPU render.
@@ -5155,7 +5454,8 @@
           let q = transform(VP, p);
           return [((q[0] / q[3]) * 0.5 + 0.5) * W, (0.5 - (q[1] / q[3]) * 0.5) * H, q[2] / q[3]];
         };
-        function addFace(o, verts, n, uv, layer = 0) {
+        function addFace(o, verts, n, uv, layer = 0, col = null) {
+          const oc = col || o.color; // per-triangle colour (the Éliane model on CPU)
           if (V.dot(n, V.mul(viewDir, -1)) <= 0.015) return;
           let points = verts.map(project);
           if (
@@ -5213,7 +5513,7 @@
                 lerp(1.5, 2.1, night);
             for (let i = 0; i < 3; i++) sl3[i] += sp.col[i] * sc;
           }
-          let c = o.color.map(
+          let c = oc.map(
             (v, i) =>
               v *
                 (lerp(0.64 + 0.52 * dif, [0.28, 0.31, 0.4][i] + 0.22 * dif, night) +
@@ -5236,7 +5536,7 @@
               d = d > 0.62 ? 1 : d > 0.22 ? 0.58 : 0.22;
               sp = Math.pow(Math.max(0, V.dot(n, H)), 60) > 0.55 ? 0.85 : 0;
             }
-            c = o.color.map(
+            c = oc.map(
               (v, i) =>
                 v * (lerp(0.3, 0.2, night) + d * lerp(0.95, [0.5, 0.55, 0.72][i], night) + sl3[i]) +
                 sp * lerp(0.8, 0.5, night),
@@ -5247,7 +5547,7 @@
             hover && hover === o.room ? 1 : hoverWeights[o.prop] || 0;
           if (highlight) c = c.map((v, i) => lerp(v, [0.95, 0.86, 0.53][i], 0.32 * highlight));
           if (debug === 1) c = n.map(v => v * 0.5 + 0.5);
-          if (debug === 2) c = o.color;
+          if (debug === 2) c = oc;
           faces.push({
             points,
             depth: points.reduce((a, p) => a + p[2], 0) / points.length + (o.zb || 0),
@@ -5262,7 +5562,7 @@
         }
         for (const o of [...objects, ...hand]) {
           if (o.hidden) continue;
-          const { a, idx } = meshes[o.kind],
+          const { a, idx } = o.mesh || meshes[o.kind],
             c = Math.cos(o.rot),
             s = Math.sin(o.rot),
             p = o.pos,
@@ -5348,7 +5648,7 @@
                 vs = ids.map(vertex),
                 ns = ids.map(norm),
                 n = V.norm(ns[0].map((v, j) => v + ns[1][j] + ns[2][j]));
-              addFace(o, vs, n, null, 0);
+              addFace(o, vs, n, null, 0, o.triColors ? o.triColors[i / 3] : null);
             }
           }
         }
@@ -5434,13 +5734,12 @@
           gl.uniform1f(U.Night, night);
           gl.uniform1f(U.Debug, debug);
           gl.uniform3fv(U.View, V.mul(viewDir, -1));
-          gl.uniform1f(U.Face, faceStage);
-          gl.uniform1f(U.FacePrev, facePrev);
+          gl.uniform1f(U.Face, legacyStage(faceStage));
+          gl.uniform1f(U.FacePrev, legacyStage(facePrev));
           gl.uniform1f(U.Scan, faceScan);
           gl.uniform4fv(U.KeyRect, roomRect('graphics'));
           gl.uniform1i(U.Texture, 0);
-          {
-            const sp = [0, 1, 2, 3].map(
+          const sp = [0, 1, 2, 3].map(
               i =>
                 spots[i] || {
                   pos: [0, -50, 0],
@@ -5448,31 +5747,23 @@
                   col: [0, 0, 0],
                   rect: [0, 0, 0, 0],
                 },
-            );
-            gl.uniform4fv(
-              U.SpotOcc,
-              sp.flatMap(s => s.occ || [0, -50, 0, 0]),
-            );
-            gl.uniform3fv(
-              U.SpotPos,
-              sp.flatMap(s => s.pos),
-            );
-            gl.uniform3fv(
-              U.SpotDir,
-              sp.flatMap(s => s.dir),
-            );
-            gl.uniform3fv(
-              U.SpotColor,
-              sp.flatMap(s => s.col),
-            );
-            gl.uniform4fv(
-              U.SpotRect,
-              sp.flatMap(s => s.rect),
-            );
-          }
+            ),
+            spotU = {
+              spotOcc: sp.flatMap(s => s.occ || [0, -50, 0, 0]),
+              spotPos: sp.flatMap(s => s.pos),
+              spotDir: sp.flatMap(s => s.dir),
+              spotColor: sp.flatMap(s => s.col),
+              spotRect: sp.flatMap(s => s.rect),
+            };
+          gl.uniform4fv(U.SpotOcc, spotU.spotOcc);
+          gl.uniform3fv(U.SpotPos, spotU.spotPos);
+          gl.uniform3fv(U.SpotDir, spotU.spotDir);
+          gl.uniform3fv(U.SpotColor, spotU.spotColor);
+          gl.uniform4fv(U.SpotRect, spotU.spotRect);
           gl.disable(gl.BLEND);
           gl.depthMask(true);
           for (const o of [...objects, ...hand]) if (o.alpha === 1) draw(o);
+          drawFace(spotU);
           gl.enable(gl.BLEND);
           gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
           gl.depthMask(false);
@@ -5488,7 +5779,7 @@
           b.style.top = (0.5 - ny * 0.5) * 100 + '%';
           b.style.visibility = Math.abs(nx) > 1 || Math.abs(ny) > 1 ? 'hidden' : 'visible';
         }
-        remembered = { cam: structuredClone(goal), selected };
+        remembered = { cam: structuredClone(focus ? focus.saved : goal), selected };
         dirty = false;
         if (moving || drag) wake();
         else lastNow = 0;
@@ -5681,7 +5972,7 @@
         if (pointers.size === 2) {
           const a = [...pointers.values()],
             d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]);
-          if (pinchDist > 0) goal.distance = clamp((goal.distance * pinchDist) / d, 6, 38);
+          if (pinchDist > 0) goal.distance = zoomClamp((goal.distance * pinchDist) / d);
           pinchDist = d;
           wake();
           return;
@@ -5693,8 +5984,8 @@
           if (drag.moved) {
             if (grabDrag) moveGrab(e);
             else {
-              goal.yaw -= dx * 0.006;
-              goal.pitch = clamp(goal.pitch + dy * 0.005, 0.27, 1.35);
+              goal.yaw = yawClamp(goal.yaw - dx * 0.006);
+              goal.pitch = pitchClamp(goal.pitch + dy * 0.005);
             }
             drag.x = e.clientX;
             drag.y = e.clientY;
@@ -5742,7 +6033,7 @@
         'wheel',
         e => {
           e.preventDefault();
-          goal.distance = clamp(goal.distance * Math.exp(e.deltaY * 0.0012), 6, 38);
+          goal.distance = zoomClamp(goal.distance * Math.exp(e.deltaY * 0.0012));
           wake();
         },
         { passive: false },
@@ -5761,25 +6052,26 @@
           e.preventDefault();
         switch (e.key) {
           case 'ArrowLeft':
-            goal.yaw += 0.18;
+            goal.yaw = yawClamp(goal.yaw + 0.18);
             break;
           case 'ArrowRight':
-            goal.yaw -= 0.18;
+            goal.yaw = yawClamp(goal.yaw - 0.18);
             break;
           case 'ArrowUp':
-            goal.pitch = clamp(goal.pitch + 0.1, 0.27, 1.35);
+            goal.pitch = pitchClamp(goal.pitch + 0.1);
             break;
           case 'ArrowDown':
-            goal.pitch = clamp(goal.pitch - 0.1, 0.27, 1.35);
+            goal.pitch = pitchClamp(goal.pitch - 0.1);
             break;
           case '+':
-            goal.distance = clamp(goal.distance * 0.86, 6, 38);
+            goal.distance = zoomClamp(goal.distance * 0.86);
             break;
           case '-':
-            goal.distance = clamp(goal.distance * 1.16, 6, 38);
+            goal.distance = zoomClamp(goal.distance * 1.16);
             break;
           case 'Escape':
-            reset();
+            if (focus) exitFocus();
+            else reset();
             break;
           default:
             return;
@@ -5822,11 +6114,11 @@
         };
       }
       host.querySelector('[data-scene=zoom-in]').onclick = () => {
-        goal.distance = clamp(goal.distance * 0.84, 6, 38);
+        goal.distance = zoomClamp(goal.distance * 0.84);
         wake();
       };
       host.querySelector('[data-scene=zoom-out]').onclick = () => {
-        goal.distance = clamp(goal.distance * 1.19, 6, 38);
+        goal.distance = zoomClamp(goal.distance * 1.19);
         wake();
       };
       host.querySelector('[data-scene=debug]').onchange = e => {
@@ -5865,6 +6157,8 @@
           ro.disconnect();
           themeObserver.disconnect();
           mq.removeEventListener('change', updateTheme);
+          faceRenderer?.dispose();
+          faceAssets?.dispose();
           if (gl) {
             for (const m of Object.values(meshes)) {
               gl.deleteBuffer(m.vb);

@@ -20,14 +20,14 @@
 - 물건을 만지는 행위와 프로젝트 상세 열기를 분리한다. 조명은 켜고 끄고, 컴퓨터는 코드를 입력하고, 액자는 집고 옮긴다. 단순 hover 확대/발광만으로 끝내지 않는다. Unpacking의 물성 및 탐색 재미가 핵심.
 - 방은 카테고리/전시 목적 단위, 물건은 개별 또는 여러 프로젝트를 담는다. 프로젝트마다 방을 하나씩 만들지 않는다. 거실은 대표작(중복 전시 가능). 가구 방향, 소품의 종류와 실제 쓰임새에 신경 쓴다.
 - 6개 방의 개수, 크기, 평면은 유지한다. 새 방을 만들지 않고 방 안의 소품을 개선한다. 프로젝트를 갤러리에서 빼는 것과 3D 소품을 지우는 것은 별개다. 공개 프로젝트가 없는 소품은 `project: null`로 단독 인터랙션을 유지한다.
-- Research 방과 얼굴 파이프라인(단계 전환, 촬영 카메라, 컴퓨터, 수사 보드)은 유지한다. 얼굴은 'Face Rendering Demo'라는 일반 그래픽스 데모로, 절차적 시각화이며 연구 결과물이 아니다. 이후 외부 메시(OBJ/GLB)로 교체 예정이며, 그때까지 얼굴 조형을 추가로 수정하지 않는다. 실제 인물을 닮게 만들지 않는다.
+- Research 방과 얼굴 파이프라인(단계 전환, 촬영 카메라, 컴퓨터, 수사 보드)은 유지한다. v0.13부터 흉상은 사용자가 제공한 GLB 모델 'Éliane'(MakeHuman CC0 기반 오리지널 캐릭터)이며, 단계는 그래픽스 시각화 데모이지 연구 결과물이 아니다. 모델의 형태, 비율, 색, 재질, 텍스처를 바꾸거나 다시 만들지 않고, 추가 감량(decimation)하지 않는다. 정점 순서를 바꾸지 않는다(기준점 표가 원본 인덱스를 참조). 절차적 마네킹은 로드 실패 시 대체물로만 유지한다. 실제 인물을 닮게 만들지 않는다. 프로젝트 링크 없음(`project: null`).
 
 ## 2-1. 공개 콘텐츠와 문서 관리
 
 - 미공개 연구(주제, 방법, 데이터, 결과)는 공개 데이터, 공개 문서, 공개 저장소, 배포 사이트 어디에도 넣지 않는다. CSS나 플래그로 숨기는 것으로 대신하지 않는다. 논문 등이 공개된 연구만 Research 카테고리에 추가한다. 관심 분야 이름(예: Facial Retargeting, Speech-driven Animation)은 사용자 승인에 따라 About과 Research 안내 문구에 쓸 수 있다(2026-12-28). 연구 제목, 방법, 데이터, 결과는 여전히 제외.
 - 확인되지 않은 역할, 연도, 인원, 기술 태그는 쓰지 않고 필드를 생략한다. "to confirm" 같은 임시 문구를 공개 화면에 남기지 않는다.
 - 공개 문서: `README.md`, `CLAUDE.md`, `DESIGN.md`, `docs/*.md`(Git 추적, 공개 저장소에 올라감).
-- 로컬 문서: `local/docs/`(예: `PORTFOLIO_CONTENT.md`, `PORTFOLIO_EDITOR.md`). 로컬 레퍼런스: `docs/references/`, `docs/previews/`. 모두 `.gitignore`로 추적과 배포에서 제외한다. Portfolio Studio의 초안, 백업과 업로드(`studio/drafts/`, `studio/uploads/`)도 같다. Studio 코드(`studio/`)는 Git에 두되 `_config.yml`로 Pages 빌드에서 제외한다.
+- 로컬 문서: `local/docs/`(예: `PORTFOLIO_CONTENT.md`, `PORTFOLIO_EDITOR.md`). 로컬 레퍼런스: `docs/references/`, `docs/previews/`. 로컬 원본 에셋: `docs/local-assets/`(Éliane 원본 팩: High Poly GLB, ZIP, 렌더, 오프라인 뷰어)와 `docs/assets/`. 공개 사이트 에셋은 루트 `assets/`(예: `assets/models/eliane/`의 LOD0, LOD1, LOD2, Papercraft, High Poly를 뺀 기준점 JSON, CREDITS.txt)에만 둔다. High Poly는 공개 저장소와 사이트에 넣지 않는다. 모두 `.gitignore`로 추적과 배포에서 제외한다. Portfolio Studio의 초안, 백업과 업로드(`studio/drafts/`, `studio/uploads/`)도 같다. Studio 코드(`studio/`)는 Git에 두되 `_config.yml`로 Pages 빌드에서 제외한다.
 - 사용자 화면 문구(카드, 상세, 브라우저 제목, 3D 힌트, 단계 라벨)에 가운뎃점(·), en dash(–), em dash(—)를 구분자로 반복해 쓰지 않는다. 제목, 부제, 태그, 메타데이터는 문장 부호가 아니라 레이아웃(간격, 굵기)으로 구분한다. 공식 명칭, 코드, 수식 기호(N·L 등)는 그대로 둔다.
 
 ## 2-2. 기술 원칙
@@ -35,6 +35,7 @@
 - 기본은 빌드 없음, 백엔드 없음, 정적 GitHub Pages 배포다. 프레임워크로 전환하지 않고 3D 렌더러와 갤러리 디자인을 유지한다.
 - 편집기나 시각화에 실제로 필요할 때만 라이브러리(예: markdown-it, DOMPurify, KaTeX, Mermaid, Chart.js)를 추가할 수 있다. 추가 전에 이유, 라이선스, 성능 영향, GitHub Pages 호환성을 확인해 문서에 적고, 해당 콘텐츠가 있는 페이지에서만 지연 로드한다.
 - Portfolio Studio(관리 도구)는 로컬 전용이며 Node.js 로컬 서버를 써도 된다. 공개 사이트에는 내보낸 공개 데이터만 들어가고, 관리 도구와 초안은 Pages 배포에서 분리한다.
+- GLB 지원은 외부 라이브러리 없이 자체 모듈(`face/glb.js`, `face/assets.js`, `face/lod.js`, `face/render.js`)로 한다(v0.13, Three.js 미도입. 이유: 기존 WebGL 컨텍스트의 깊이 버퍼, 카메라, 조명, 손 상호작용을 그대로 공유하고, 확장 기능 없는 단일 프리미티브 glTF라 파서가 작음). 모델 파일은 필요할 때만 지연 로드한다.
 - v0.12부터 `projects.js`는 Studio가 생성한다. 코드로 데이터를 고칠 때도 형식(Prettier, 폭 100)과 필드 순서를 유지하고, `node studio/test/roundtrip.mjs`로 왕복 검사를 한다. markdown-it은 Studio(Node)에서만 쓰고 공개 사이트에는 Markdown 파서를 넣지 않는다(HTML은 Studio가 미리 생성).
 
 ## 3. 먼저 읽을 문서
@@ -65,7 +66,7 @@
 python -m http.server 8000
 ```
 
-`http://localhost:8000/#/` 접속. 편집기는 `cd studio; npm install; npm start` 후 `http://127.0.0.1:4173/`(`docs/STUDIO.md`). 현재 공개 사이트는 빌드/패키지 설치/백엔드 불필요(2-2 참고). `node --check app.js`, `node --check projects.js`, `node --check scene.js`로 문법 검사를 할 수 있다.
+`http://localhost:8000/#/` 접속. 편집기는 `cd studio; npm install; npm start` 후 `http://127.0.0.1:4173/`(`docs/STUDIO.md`). 현재 공개 사이트는 빌드/패키지 설치/백엔드 불필요(2-2 참고). `node --check app.js`, `node --check projects.js`, `node --check scene.js`, `node --check face/render.js`(face/*.js 모두)로 문법 검사를 할 수 있다.
 
 자동 브라우저 검증 시 Chrome에 `--hide-scrollbars`를 넘기지 않는다(값과 무관하게 스크롤바가 숨겨져 레이아웃 흔들림 계열 버그가 재현되지 않음). v0.9 검증은 로컬 Chrome을 Chrome DevTools Protocol로 조작해 수행했다(`docs/BUGS.md`).
 

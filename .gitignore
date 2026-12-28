@@ -7,6 +7,10 @@ local/
 # Local references: third-party reference images and internal previews
 docs/references/
 docs/previews/
+docs/assets/
+docs/local-assets/
+# The Eliane source pack (high-poly GLB, ZIP, renders, offline viewer) stays in docs/local-assets/.
+# Only the web LODs in assets/models/eliane/ are tracked and deployed.
 
 # Portfolio Studio drafts, backups and uploads (studio/ code itself is tracked, see _config.yml)
 studio/drafts/

@@ -1,0 +1,22 @@
+Éliane / Character study
+Files: Eliane_LOD0.glb, Eliane_LOD1.glb, Eliane_LOD2.glb, Eliane_Papercraft.glb, Eliane_LOD_anchors.json
+
+MakeHuman Community
+The head and neck use the MakeHuman HM08 base mesh and core morph targets.
+The face was reshaped using weighted targets and local vertex edits.
+Base mesh copyright notice lists Data Collection AB, Joel Palmius and Jonas Hauquier (2020).
+Core graphical assets are supplied under CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+https://static.makehumancommunity.org/about/license.html
+https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj
+https://github.com/makehumancommunity/makehuman/tree/master/makehuman/data/targets
+https://pypi.org/project/makehuman/1.3.2/  (targets.npz)
+
+The supplied reference images were used for art direction. The model has no photographic face projection.
+The hairstyle, eyes, brows, lashes, clothing, earrings and procedural colour maps were built for this portrait.
+
+Eliane_LOD_anchors.json lists 68 facial landmarks and 48 marker positions per model. They are points on a
+static neutral surface, not measured motion. The high-poly source model is kept out of this site.
+
+On this site the models are drawn by the site's own WebGL renderer (scene.js and face/*.js), without
+third-party libraries.

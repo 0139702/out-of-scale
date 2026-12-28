@@ -7,6 +7,8 @@ exclude:
   - local/
   - docs/references/
   - docs/previews/
+  - docs/assets/
+  - docs/local-assets/
   - node_modules/
   - package.json
   - package-lock.json

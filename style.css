@@ -1255,7 +1255,9 @@ body[data-view='house'] .house-layout {
   color: var(--text-muted);
   margin: 12px 0 6px;
 }
-.touch-action {
+.touch-action,
+.touch-focus,
+.stage-action {
   display: block;
   width: 100%;
   text-align: left;
@@ -1268,7 +1270,9 @@ body[data-view='house'] .house-layout {
   color: var(--text);
   cursor: pointer;
 }
-.touch-action:hover {
+.touch-action:hover,
+.touch-focus:hover,
+.stage-action:hover {
   background: var(--tag-bg);
 }
 @media (max-width: 720px) {
@@ -1290,4 +1294,18 @@ body[data-view='house'] .house-layout {
   .scene-panel {
     bottom: 142px;
   }
+}
+
+/* ── Éliane focus view · 얼굴 모형 집중 보기 ─────────────────────────────────────────────────────── */
+.scene-panel-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: -4px 0 8px;
+}
+.touch-focus {
+  font-weight: 600;
+}
+.stage-action[aria-pressed='true'] {
+  border-color: var(--text);
+  font-weight: 600;
 }
