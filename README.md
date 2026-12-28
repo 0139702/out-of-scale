@@ -106,3 +106,10 @@ Replace the refined procedural props with Blender assets, develop retro material
 - The Research room face is the "Face Rendering Demo", a procedural visualization that links to no project. Its stages, camera, computer and board are unchanged. Published research can attach to this room later.
 - Card and detail metadata, the 3D status line, browser titles and stage labels no longer use middle dots or dashes as separators: metadata items are spaced by CSS and the status line sets the object name in bold.
 - Local-only material (`local/`, `docs/references/`, `docs/previews/`) is ignored by Git and is never deployed.
+
+## v0.11: Featured projects
+- Dangun OpenGL Animation, Yogijogi and Speakat are the featured projects, in that order. SDR Quatro-S follows once its publication details are confirmed.
+- Speakat has a subtitle and an image-led story with sections on its interaction architecture, movement and camera transitions, character visibility and reactions, and client interfaces. Unfinished features (sign-in flow, browser build) are not listed.
+- Project detail pages show an optional subtitle under the title. Search also matches subtitles.
+- About adds Research experience (general wording only) and Currently learning (Daily Graphics Lab).
+- 3D: the living-room television opens Speakat, the graphics workstation opens Dangun and the route map computer opens Yogijogi. Project labels show the project title while the prop keeps its own name in the touch list.

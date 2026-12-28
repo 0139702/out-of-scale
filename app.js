@@ -91,6 +91,7 @@
           (state.category === 'Saved' ? saved.has(p.id) : p.category === state.category)) &&
         [
           p.title,
+          p.subtitle,
           p.summary,
           p.category,
           p.individualRole,
@@ -202,13 +203,13 @@
       { type: 'text', text: p.body },
       { type: 'image', src: '', alt: '', ratio: 'wide' },
     ];
-    main.innerHTML = `<article class="story"><a class="back" href="#/">← Back to ${state.mode === 'gallery' ? 'gallery' : 'interactive view'}</a><header class="story-header"><div><h1>${esc(p.title)}</h1><p class="story-summary">${esc(p.summary)}</p><p class="story-meta">${metaItems(p.category, p.projectType, p.year, p.teamSize, p.duration)}</p>${tags(p)}</div><button class="plain-btn" data-save="${p.id}" aria-pressed="${saved.has(p.id)}">${icon('bookmark')} ${saved.has(p.id) ? 'Saved' : 'Save project'}</button></header><div class="story-content">${blocks.map(storyBlock).join('')}</div>${p.links.length ? `<div class="story-links">${p.links.map(l => `<a class="plain-btn" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)} ↗</a>`).join(' ')}</div>` : ''}<a class="back story-end" href="#/">← Back to projects</a></article>`;
+    main.innerHTML = `<article class="story"><a class="back" href="#/">← Back to ${state.mode === 'gallery' ? 'gallery' : 'interactive view'}</a><header class="story-header"><div><h1>${esc(p.title)}</h1>${p.subtitle ? `<p class="story-subtitle">${esc(p.subtitle)}</p>` : ''}<p class="story-summary">${esc(p.summary)}</p><p class="story-meta">${metaItems(p.category, p.projectType, p.year, p.teamSize, p.duration)}</p>${tags(p)}</div><button class="plain-btn" data-save="${p.id}" aria-pressed="${saved.has(p.id)}">${icon('bookmark')} ${saved.has(p.id) ? 'Saved' : 'Save project'}</button></header><div class="story-content">${blocks.map(storyBlock).join('')}</div>${p.links.length ? `<div class="story-links">${p.links.map(l => `<a class="plain-btn" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)} ↗</a>`).join(' ')}</div>` : ''}<a class="back story-end" href="#/">← Back to projects</a></article>`;
   }
 
   /* ── Routing · 라우팅 ──────────────────────────────────────────────────────────────────────────
      Hash routes: #/, #/about, #/project/<id> · 해시 경로는 바꾸지 않음 */
   function page(which) {
-    main.innerHTML = `<article class="page"><a class="back" href="#/">← Back to projects</a><h1>About</h1><p>${esc(profile.bio)}</p><section><h2>Education</h2><p>${esc(profile.education)}</p></section><section><h2>Interests</h2><p>Computer Graphics, Character Animation and Facial Retargeting.</p></section><section id="cv-section"><h2>CV</h2>${profile.resume ? `<a class="plain-btn" href="${esc(profile.resume)}" download>Download CV (PDF) ↓</a>` : '<p>CV PDF has not been added yet.</p>'}</section><section id="contact-section"><h2>Contact</h2><p><a href="${esc(profile.github)}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>${profile.linkedin ? `<br><a href="${esc(profile.linkedin)}" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>` : ''}${profile.email ? `<br><a href="mailto:${esc(profile.email)}">${esc(profile.email)}</a>` : ''}</p></section></article>`;
+    main.innerHTML = `<article class="page"><a class="back" href="#/">← Back to projects</a><h1>About</h1><p>${esc(profile.bio)}</p><section><h2>Education</h2><p>${esc(profile.education)}</p></section>${profile.interests ? `<section><h2>Interests</h2><p>${esc(profile.interests)}</p></section>` : ''}${profile.research ? `<section><h2>Research experience</h2><p>${esc(profile.research)}</p></section>` : ''}${profile.learning?.length ? `<section><h2>Currently learning</h2>${profile.learning.map(l => `<p><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.title)} ↗</a><br>${esc(l.text)}</p>`).join('')}</section>` : ''}<section id="cv-section"><h2>CV</h2>${profile.resume ? `<a class="plain-btn" href="${esc(profile.resume)}" download>Download CV (PDF) ↓</a>` : '<p>CV PDF has not been added yet.</p>'}</section><section id="contact-section"><h2>Contact</h2><p><a href="${esc(profile.github)}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>${profile.linkedin ? `<br><a href="${esc(profile.linkedin)}" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>` : ''}${profile.email ? `<br><a href="mailto:${esc(profile.email)}">${esc(profile.email)}</a>` : ''}</p></section></article>`;
   }
   function route() {
     closeScene();

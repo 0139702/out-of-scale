@@ -31,15 +31,17 @@ OUT OF SCALE = 프로젝트/포트폴리오 경험 이름. Please touch. = 일�
 
 방의 크기·모양을 달리 하고 실제 집처럼 출입/벽 구조를 만든다. 프로젝트마다 방을 만들지 않는다. 여러 프로젝트를 컴퓨터, 게임기, 파일함, 책장 등 하나의 오브젝트로 열람할 수 있다. 미래의 72개 프로젝트에도 공간 개수를 제한한다. 증축/층 추가는 선택 사항.
 
-## 현재 공개 프로젝트 (v0.10)
+## 현재 공개 프로젝트 (v0.11)
 
-| priority | ID | 제목 | 분류 / 유형 |
-|---|---|---|---|
-| 20 | yogijogi | Yogijogi | Development / Team (featured) |
-| 110 | service-robot | Service platform robot | Design / Team |
-| 120 | smart-fridge | Smart refrigerator | Side projects / Team |
+| priority | ID | 제목 | 분류 / 유형 | 3D 연결 |
+|---|---|---|---|---|
+| 10 | dangun | Dangun OpenGL Animation | Graphics / Individual (featured) | Graphics 방 CRT 워크스테이션 |
+| 20 | yogijogi | Yogijogi | Development / Team (featured) | Development 방 경로 지도 컴퓨터 |
+| 30 | speakat | Speakat | Development / Team (featured) | 거실 TV |
+| 110 | service-robot | Service platform robot | Design / Team | Design 방 로봇 |
+| 120 | smart-fridge | Smart refrigerator | Side projects / Team | Side projects 방 냉장고 |
 
-Daily Graphics Lab과 OUT OF SCALE은 갤러리에서 제외한다(Daily Graphics Lab은 About의 Currently Learning 후보, OUT OF SCALE은 사이트 자체). 관련 3D 소품(CRT 워크스테이션, 하우스 모형, 셰이딩 조각)은 프로젝트 링크 없이 단독 인터랙션으로 유지한다. Dangun, Speakat 등 다음 공개 후보와 상세 명세는 로컬 전용 `local/docs/PORTFOLIO_CONTENT.md`에서 관리한다. 확인되지 않은 역할, 연도, 기술 태그는 쓰지 않고 필드를 생략한다.
+Daily Graphics Lab과 OUT OF SCALE은 갤러리에서 제외한다(Daily Graphics Lab은 About의 Currently Learning 후보, OUT OF SCALE은 사이트 자체). 관련 3D 소품(CRT 워크스테이션, 하우스 모형, 셰이딩 조각)은 프로젝트 링크 없이 단독 인터랙션으로 유지한다. SDR Quatro-S 등 다음 공개 후보와 상세 명세는 로컬 전용 `local/docs/PORTFOLIO_CONTENT.md`에서 관리한다. 확인되지 않은 역할, 연도, 기술 태그는 쓰지 않고 필드를 생략한다.
 
 위 순서·문구·팀 기여는 초안. 실제 프로젝트 목록과 우선순위는 사용자가 확정. 미확인 수치나 수상·연구 결과를 지어내지 않는다. 카드 역할 한 줄, 상세 안에서 기여를 자연스럽게 설명. 이미지를 중심으로 팀의 결과와 개인의 구현/의사결정을 구분한다. 고정 기여도 백분율 또는 별도 Contribution 패널은 사용하지 않는다.
 

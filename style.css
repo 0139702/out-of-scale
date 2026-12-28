@@ -667,6 +667,12 @@ footer a:hover {
 .story-header h1 {
   font-size: 32px;
 }
+.story-subtitle {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
 .story-summary {
   margin: 9px 0 12px;
   line-height: 1.55;

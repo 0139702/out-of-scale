@@ -2788,7 +2788,7 @@
             );
           }
         },
-        null,
+        'speakat',
       );
       shade(-1.5, 5.1, 3.1, 1.1);
       {
@@ -2925,7 +2925,7 @@
           keyboard(x - 0.47, z + 0.39);
           box(x + 0.48, 0.96, z + 0.39, 0.38, 0.055, 0.24, '#a6b5ae');
         },
-        null,
+        'dangun',
       );
       chairProp('graphics-chair', 1.3, -3.9, '#304950');
       prop(
@@ -3099,7 +3099,7 @@
       room = plans[3];
       prop(
         'dev-computer',
-        'Yogijogi',
+        'Route map computer',
         -4.3,
         -4.38,
         2.7,
@@ -5046,10 +5046,11 @@
         labelLayer.replaceChildren();
         const items = selected
           ? props
-              .filter(p => p.room === selected && p.project)
+              .filter(p => p.room === selected && projects.some(q => q.id === p.project))
               .map(p => ({
                 id: p.id,
-                label: p.title,
+                // the label names the project; the prop keeps its own name in the touch list
+                label: projects.find(q => q.id === p.project).title,
                 pos: [p.x, p.height + 0.35, p.z],
                 action: () => onProject(p.project),
               }))
