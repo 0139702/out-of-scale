@@ -404,6 +404,27 @@ function mediaSlot(slot, src, accept) {
   </div>`;
 }
 
+// About lists and private notes live in ws.about. Each item is Draft or Published on its own.
+// About 목록과 메모는 ws.about 에 있다. 항목마다 초안 또는 공개.
+const about = () => (S.ws.about ||= { notes: '', skills: [], awards: [] });
+const ABOUT_ITEM = { skills: { title: '', items: '' }, awards: { title: '', event: '', year: '', project: '' } };
+function aboutItems(list) {
+  const items = about()[list] || [];
+  const inp = (i, k, v, type = 'text') => `<input type="${type}" data-alist="${list}" data-i="${i}" data-k="${k}" value="${esc(v || '')}">`;
+  const status = (i, v) => `<select data-alist="${list}" data-i="${i}" data-k="publicationStatus">${['draft', 'published'].map(s => `<option value="${s}" ${s === v ? 'selected' : ''}>${statusLabel(s)}</option>`).join('')}</select>`;
+  const projectSelect = (i, v) => `<select data-alist="${list}" data-i="${i}" data-k="project"><option value="">None</option>${S.ws.projects.map(p => `<option value="${esc(p.id)}" ${p.id === v ? 'selected' : ''}>${esc(p.title || p.id)} (${statusLabel(p.publicationStatus)})</option>`).join('')}</select>`;
+  return (
+    items
+      .map((it, i) => {
+        const fields =
+          list === 'skills'
+            ? `<div class="grid2">${field('Group', inp(i, 'title', it.title), 'Example: Graphics')}${field('Skills', inp(i, 'items', it.items), 'Separate with commas.')}</div>`
+            : `${field('Award', inp(i, 'title', it.title))}<div class="grid3">${field('Event', inp(i, 'event', it.event))}${field('Year', inp(i, 'year', it.year))}${field('Project', projectSelect(i, it.project), 'Linked only while the project is published.')}</div>`;
+        return `<div class="learn">${field('Status', status(i, it.publicationStatus), 'Draft items show only in the Studio preview.')}${fields}${field('Private note', `<textarea data-alist="${list}" data-i="${i}" data-k="notes" rows="2">${esc(it.notes || '')}</textarea>`, 'Stays in Studio.')}<button data-act="about-del" data-list="${list}" data-i="${i}">Remove</button></div>`;
+      })
+      .join('') + `<button data-act="about-add" data-list="${list}">Add item</button>`
+  );
+}
 function aboutForm() {
   const a = S.ws.profile;
   const t = (k, v) => `<input type="text" data-a="${k}" value="${esc(v)}">`;
@@ -426,11 +447,20 @@ function aboutForm() {
       .join('')}
     <button data-act="learn-add">Add item</button>
   </section>
+  <section class="card"><h2>Skills</h2><p class="muted small">Only Published groups appear on the About page.</p>
+    ${aboutItems('skills')}
+  </section>
+  <section class="card"><h2>Awards</h2><p class="muted small">Only Published awards appear on the About page.</p>
+    ${aboutItems('awards')}
+  </section>
   <section class="card"><h2>CV and contact</h2>
     <span class="label">CV (PDF)</span>${mediaSlot('resume', a.resume, 'application/pdf')}
     ${field('GitHub', t('github', a.github))}
     ${field('LinkedIn', t('linkedin', a.linkedin), 'Optional')}
     ${field('Email', t('email', a.email), 'Optional. Shown publicly when filled.')}
+  </section>
+  <section class="card"><h2>Private notes</h2>
+    ${field('Notes', `<textarea data-about-notes rows="8">${esc(about().notes || '')}</textarea>`, 'Stays in Studio. Never written to the public site.')}
   </section>`;
 }
 
@@ -566,6 +596,9 @@ function onInput(e) {
     if (TECHNICAL.includes(b.type)) queueCheck(b, 450);
   } else if (el.dataset.link && p) change(() => (p.links[+el.dataset.link][el.dataset.k] = el.value), { typing: true, render: false });
   else if (el.dataset.a) change(() => (S.ws.profile[el.dataset.a] = el.value), { typing: true, render: false });
+  else if (el.dataset.alist)
+    change(() => (about()[el.dataset.alist][+el.dataset.i][el.dataset.k] = el.value), { typing: !structural, render: false });
+  else if ('aboutNotes' in el.dataset) change(() => (about().notes = el.value), { typing: true, render: false });
   else if (el.dataset.learn) change(() => (S.ws.profile.learning[+el.dataset.learn][el.dataset.k] = el.value), { typing: true, render: false });
   if (el.dataset.f === 'title' || el.dataset.f === 'publicationStatus' || el.dataset.f === 'featured' || el.dataset.f === 'category') {
     renderSide();
@@ -878,6 +911,8 @@ document.addEventListener('click', async e => {
     renderBanner();
   } else if (act === 'link-add') change(() => (p.links = [...(p.links || []), { label: '', url: '' }]), { render: true });
   else if (act === 'link-del') change(() => p.links.splice(+b.dataset.i, 1), { render: true });
+  else if (act === 'about-add') change(() => about()[b.dataset.list].push({ ...ABOUT_ITEM[b.dataset.list], publicationStatus: 'draft', notes: '' }), { render: true });
+  else if (act === 'about-del') change(() => about()[b.dataset.list].splice(+b.dataset.i, 1), { render: true });
   else if (act === 'learn-add') change(() => (S.ws.profile.learning = [...(S.ws.profile.learning || []), { title: '', text: '', url: '' }]), { render: true });
   else if (act === 'learn-del') change(() => S.ws.profile.learning.splice(+b.dataset.i, 1), { render: true });
   else if (act === 'insert-open') {

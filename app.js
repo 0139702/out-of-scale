@@ -277,8 +277,16 @@
 
   /* ── Routing · 라우팅 ──────────────────────────────────────────────────────────────────────────
      Hash routes: #/, #/about, #/project/<id> · 해시 경로는 바꾸지 않음 */
+  // An About award: name, then event and year as separate items, and its project when published.
+  // 수상: 이름, 행사와 연도(개별 항목), 공개된 프로젝트면 링크.
+  function awardItem(a) {
+    const project = projects.find(p => p.id === a.project);
+    const meta =
+      a.event || a.year ? `<span class="meta about-meta">${metaItems(a.event, a.year)}</span>` : '';
+    return `<p><strong>${esc(a.title)}</strong>${meta}${project ? `<a href="#/project/${project.id}">${esc(project.title)}</a>` : ''}</p>`;
+  }
   function page(which) {
-    main.innerHTML = `<article class="page"><a class="back" href="#/">← Back to projects</a><h1>About</h1><p>${esc(profile.bio)}</p><section><h2>Education</h2><p>${esc(profile.education)}</p></section>${profile.interests ? `<section><h2>Interests</h2><p>${esc(profile.interests)}</p></section>` : ''}${profile.research ? `<section><h2>Research experience</h2><p>${esc(profile.research)}</p></section>` : ''}${profile.learning?.length ? `<section><h2>Currently learning</h2>${profile.learning.map(l => `<p><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.title)} ↗</a><br>${esc(l.text)}</p>`).join('')}</section>` : ''}<section id="cv-section"><h2>CV</h2>${profile.resume ? `<a class="plain-btn" href="${esc(profile.resume)}" download>Download CV (PDF) ↓</a>` : '<p>CV PDF has not been added yet.</p>'}</section><section id="contact-section"><h2>Contact</h2><p><a href="${esc(profile.github)}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>${profile.linkedin ? `<br><a href="${esc(profile.linkedin)}" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>` : ''}${profile.email ? `<br><a href="mailto:${esc(profile.email)}">${esc(profile.email)}</a>` : ''}</p></section></article>`;
+    main.innerHTML = `<article class="page"><a class="back" href="#/">← Back to projects</a><h1>About</h1><p>${esc(profile.bio)}</p><section><h2>Education</h2><p>${esc(profile.education)}</p></section>${profile.interests ? `<section><h2>Interests</h2><p>${esc(profile.interests)}</p></section>` : ''}${profile.research ? `<section><h2>Research experience</h2><p>${esc(profile.research)}</p></section>` : ''}${profile.learning?.length ? `<section><h2>Currently learning</h2>${profile.learning.map(l => `<p><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.title)} ↗</a><br>${esc(l.text)}</p>`).join('')}</section>` : ''}${profile.skills?.length ? `<section class="about-list"><h2>Skills</h2>${profile.skills.map(s => `<p><strong>${esc(s.title)}</strong><br>${esc(s.items)}</p>`).join('')}</section>` : ''}${profile.awards?.length ? `<section class="about-list"><h2>Awards</h2>${profile.awards.map(awardItem).join('')}</section>` : ''}<section id="cv-section"><h2>CV</h2>${profile.resume ? `<a class="plain-btn" href="${esc(profile.resume)}" download>Download CV (PDF) ↓</a>` : '<p>CV PDF has not been added yet.</p>'}</section><section id="contact-section"><h2>Contact</h2><p><a href="${esc(profile.github)}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>${profile.linkedin ? `<br><a href="${esc(profile.linkedin)}" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>` : ''}${profile.email ? `<br><a href="mailto:${esc(profile.email)}">${esc(profile.email)}</a>` : ''}</p></section></article>`;
   }
   function route() {
     closeScene();

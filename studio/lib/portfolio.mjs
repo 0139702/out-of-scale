@@ -24,12 +24,44 @@ export function readPublic(code) {
   return JSON.parse(JSON.stringify(data));
 }
 
-// Public data -> workspace. Studio-only fields: publicationStatus, notes, block ids.
+// Public data -> workspace. Studio-only fields: publicationStatus, notes, block ids, and `about`.
+// About lists (skills, awards) live in ws.about so draft items are never part of ws.profile:
+// an older Studio that copies ws.profile to the public file still cannot publish them.
+// About 목록은 ws.about 에 두어 초안 항목이 ws.profile 에 섞이지 않게 한다.
+export const ABOUT_LISTS = {
+  skills: ['title', 'items'],
+  awards: ['title', 'event', 'year', 'project'],
+};
+export function aboutFromProfile(profile = {}) {
+  const about = { notes: '' };
+  for (const k of Object.keys(ABOUT_LISTS)) about[k] = (profile[k] || []).map(i => ({ ...i, publicationStatus: 'published', notes: '' }));
+  return about;
+}
+const profileWithoutLists = (profile = {}) => {
+  const out = { ...profile };
+  for (const k of Object.keys(ABOUT_LISTS)) delete out[k];
+  return out;
+};
+// Import: the file's published About items replace the workspace's published ones; drafts and notes stay.
+// 가져오기: 공개 항목은 파일 기준, 초안 항목과 메모는 그대로.
+export function mergeAbout(current = {}, pubProfile = {}) {
+  const fresh = aboutFromProfile(pubProfile);
+  const out = { notes: current.notes || '' };
+  for (const k of Object.keys(ABOUT_LISTS)) {
+    const old = current[k] || [];
+    out[k] = [
+      ...fresh[k].map(i => ({ ...i, notes: old.find(o => o.publicationStatus === 'published' && o.title === i.title)?.notes || '' })),
+      ...old.filter(o => o.publicationStatus !== 'published'),
+    ];
+  }
+  return out;
+}
 export function toWorkspace(pub, publicHash) {
   return {
     schemaVersion: SCHEMA_VERSION,
     settings: pub.settings || {},
-    profile: pub.profile || {},
+    profile: profileWithoutLists(pub.profile || {}),
+    about: aboutFromProfile(pub.profile || {}),
     rooms: pub.rooms || [],
     projects: pub.projects.map(p => withStudioFields(p, 'published')),
     trash: [],
@@ -58,7 +90,7 @@ const BLOCK_ORDER = {
   demo: ['type', 'demo', 'params', 'html', 'caption'],
 };
 const BLOCK_OPTIONAL = ['heading', 'caption', 'poster', 'filename', 'language', 'ratio', 'title', 'xLabel', 'yLabel'];
-const PROFILE_ORDER = ['name', 'headline', 'bio', 'education', 'interests', 'research', 'researchNote', 'learning', 'github', 'linkedin', 'email', 'resume'];
+const PROFILE_ORDER = ['name', 'headline', 'bio', 'education', 'interests', 'research', 'researchNote', 'learning', 'skills', 'awards', 'github', 'linkedin', 'email', 'resume'];
 const PROFILE_OPTIONAL = ['interests', 'research', 'researchNote', 'linkedin'];
 const PRIVATE_KEYS = ['publicationStatus', 'notes'];
 
@@ -151,11 +183,23 @@ export function publicProject(p) {
 // includeDrafts: the Studio preview also shows drafts; the public export never does.
 export function toPublic(ws, { includeDrafts = false } = {}) {
   const show = p => p.publicationStatus === 'published' || (includeDrafts && p.publicationStatus === 'draft');
-  const profile = ordered(dropEmpty({ ...ws.profile }, PROFILE_OPTIONAL), PROFILE_ORDER);
+  const profile = dropEmpty(profileWithoutLists(ws.profile), PROFILE_OPTIONAL);
   if (Array.isArray(profile.learning) && !profile.learning.length) delete profile.learning;
+  // Only shown About items, without their status and private notes. 보이는 항목만, 상태와 메모 없이.
+  for (const [k, fields] of Object.entries(ABOUT_LISTS)) {
+    const items = (ws.about?.[k] || [])
+      .filter(show)
+      .map(i => {
+        const out = {};
+        for (const f of fields) if (String(i[f] ?? '').trim()) out[f] = String(i[f]).trim();
+        return out;
+      })
+      .filter(i => i.title);
+    if (items.length) profile[k] = items;
+  }
   return {
     settings: ws.settings,
-    profile,
+    profile: ordered(profile, PROFILE_ORDER),
     rooms: ws.rooms,
     projects: ws.projects.filter(show).map(publicProject),
   };
@@ -283,6 +327,14 @@ export function assertWorkspace(ws) {
       }
     }
   }
+  if (ws.about !== undefined) {
+    if (!isObj(ws.about)) fail('about');
+    for (const k of Object.keys(ABOUT_LISTS)) {
+      if (ws.about[k] === undefined) continue;
+      if (!Array.isArray(ws.about[k])) fail('about.' + k);
+      for (const i of ws.about[k]) if (!isObj(i) || !['draft', 'published'].includes(i.publicationStatus)) fail('an item in about.' + k);
+    }
+  }
   const ids = ws.projects.map(p => p.id);
   if (new Set(ids).size !== ids.length) fail('duplicate project ids');
   return ws;
@@ -306,6 +358,9 @@ export function checkPublish(ws, { mediaExists, sceneSource = '' }) {
     for (const b of p.content || []) {
       if (!BLOCK_TYPES.includes(b.type)) errors.push(`${where(p)}: unsupported block type "${b.type}".`);
       if (b.type === 'image' && b.src && !String(b.alt || '').trim()) warnings.push(`${where(p)}: an image has no alt text.`);
+      if (b.type === 'image' && !b.src) warnings.push(`${where(p)}: an image block has no file yet, so the page shows an empty image frame.`);
+      if (b.type === 'video' && !b.src) warnings.push(`${where(p)}: a video block has no file yet, so it is not shown.`);
+      if (b.type === 'text' && !String(b.text || '').trim()) warnings.push(`${where(p)}: the text block "${b.heading || 'Untitled'}" is empty.`);
       for (const s of [b.src, b.poster]) if (s && !mediaExists(s)) errors.push(`${where(p)}: file not found: ${s}`);
       if (b.type === 'markdown') for (const e of markdownErrors(b.md)) errors.push(`${where(p)}: ${e}`);
       if (['math', 'diagram', 'chart', 'demo'].includes(b.type)) {
@@ -326,6 +381,13 @@ export function checkPublish(ws, { mediaExists, sceneSource = '' }) {
   const prof = ws.profile || {};
   if (prof.resume && !mediaExists(prof.resume)) errors.push(`About: CV file not found: ${prof.resume}`);
   for (const l of prof.learning || []) if (!urlOk(String(l.url || ''))) errors.push(`About: link "${l.title || ''}" needs an http(s) address.`);
+  const shown = new Set(pub.map(p => p.id));
+  for (const s of (ws.about?.skills || []).filter(i => i.publicationStatus === 'published'))
+    if (!String(s.title || '').trim() || !String(s.items || '').trim()) errors.push('About: a published skill group needs a title and items.');
+  for (const a of (ws.about?.awards || []).filter(i => i.publicationStatus === 'published')) {
+    if (!String(a.title || '').trim()) errors.push('About: a published award needs a title.');
+    if (a.project && !shown.has(a.project)) warnings.push(`About: the award "${a.title}" links to "${a.project}", which is not published, so the link is not shown.`);
+  }
   if (prof.github && !urlOk(prof.github)) errors.push('About: GitHub must be an http(s) address.');
   if (prof.linkedin && !urlOk(prof.linkedin)) errors.push('About: LinkedIn must be an http(s) address.');
   return { errors, warnings };

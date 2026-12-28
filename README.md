@@ -156,3 +156,8 @@ Replace the refined procedural props with Blender assets, develop retro material
 - Both are labelled Concept demo: simple shapes that explain the technique, not game footage, rendering or measurements.
 - `demos/demos.js` loads only on pages with a demo (6 KB gzipped). Until it runs, or if it fails, the block shows a static chart written by Studio. Theme colours only, keyboard sliders, no idle motion with reduced motion, separate layout widths on phones.
 - The demos are not placed on any project yet: add them to Speakat in Studio when ready.
+
+## v0.16: About skills and awards
+- The About page shows Skills and Awards when the data has them. An award can link to its project while that project is published.
+- In Studio, each skill group and award is Draft or Published on its own and has a private note. Drafts and notes are never written to `projects.js`.
+- Prepare publish also warns about empty text blocks and image or video blocks without a file.

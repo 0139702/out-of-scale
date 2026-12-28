@@ -14,6 +14,7 @@
 - [x] 기술 블록: 문법 강조, KaTeX 수식, Mermaid 구조도, 그래프 (v0.14). 실제 프로젝트 콘텐츠에는 아직 사용하지 않음.
 - [x] 인터랙티브 데모: Smoothstep easing, Material alpha fade (v0.15). Speakat 상세에는 아직 배치하지 않음(Studio에서 추가).
 - [ ] 범위 제한 CSS, 추가 데모 템플릿.
+- [x] 후보 프로젝트 8개와 About Skills, Awards를 Studio 비공개 초안으로 준비(v0.16, 목록은 로컬 작업본에만). 자료를 채운 뒤 Studio에서 하나씩 발행.
 - [ ] push 후 배포본에서 `studio/` 제외(404) 확인.
 
 - [x] 영문 Gallery 및 카드/검색/태그/필터/정렬/북마크.

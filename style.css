@@ -424,6 +424,13 @@ select {
   border-radius: var(--radius);
   margin-bottom: 24px;
 }
+/* About lists: one paragraph per skill group or award. */
+.about-list p + p {
+  margin-top: 12px;
+}
+.about-meta {
+  margin: 2px 0 0;
+}
 .detail-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 280px;

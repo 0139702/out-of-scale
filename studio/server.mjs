@@ -11,7 +11,7 @@ import { dirname, extname, join, normalize, relative, resolve, sep } from 'node:
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
-import { readPublic, toWorkspace, toPublic, serialize, sha256, assertWorkspace, checkPublish, mediaRefs, diffPublic, ID_RE, prepareTechnical, technicalHtml, BLOCK_TYPES, DEMOS } from './lib/portfolio.mjs';
+import { readPublic, toWorkspace, mergeAbout, toPublic, serialize, sha256, assertWorkspace, checkPublish, mediaRefs, diffPublic, ID_RE, prepareTechnical, technicalHtml, BLOCK_TYPES, DEMOS } from './lib/portfolio.mjs';
 
 const STUDIO = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(STUDIO, '..');
@@ -286,13 +286,15 @@ async function api(req, res, url, path) {
     return send(res, 200, { revision, savedAt: new Date().toISOString() });
   }
   if (route === 'POST /api/import-public') {
-    // Takes hand edits in projects.js into Studio. Drafts and archived projects that are not in the file stay.
+    // Takes hand edits in projects.js into Studio. Drafts and archived projects that are not in the file stay,
+    // and so do draft About items and private notes.
     const ws = loadWorkspace();
     backup('portfolio', JSON.stringify(ws, null, 2));
     const code = readText(PUBLIC_FILE);
-    const fresh = toWorkspace(readPublic(code), sha256(code));
+    const data = readPublic(code);
+    const fresh = toWorkspace(data, sha256(code));
     const keep = ws.projects.filter(p => p.publicationStatus !== 'published' && !fresh.projects.some(q => q.id === p.id));
-    const merged = { ...ws, settings: fresh.settings, profile: fresh.profile, rooms: fresh.rooms, projects: [...fresh.projects.map(p => ({ ...p, notes: ws.projects.find(q => q.id === p.id)?.notes || '' })), ...keep], meta: { ...ws.meta, publicHash: fresh.meta.publicHash, importedAt: fresh.meta.importedAt } };
+    const merged = { ...ws, settings: fresh.settings, profile: fresh.profile, about: mergeAbout(ws.about, data.profile), rooms: fresh.rooms, projects: [...fresh.projects.map(p => ({ ...p, notes: ws.projects.find(q => q.id === p.id)?.notes || '' })), ...keep], meta: { ...ws.meta, publicHash: fresh.meta.publicHash, importedAt: fresh.meta.importedAt } };
     saveWorkspace(merged);
     return send(res, 200, { workspace: merged, revision, publicChanged: false });
   }

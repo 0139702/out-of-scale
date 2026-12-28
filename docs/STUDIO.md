@@ -21,7 +21,7 @@ npm start        # http://127.0.0.1:4173/
 |---|---|
 | Top bar | Save status. "Saved to disk at hh:mm:ss" appears only after the file has actually been written. Undo and Redo (Ctrl+Z, Ctrl+Shift+Z), Open preview site, Prepare publish |
 | Left: Projects | Search, category and status filters. Drag the handle or use the arrows to set the order (`priority`). Status badges. New project |
-| Left: About, Media, Trash | About fields. List of uploaded files with where each is used, and deletion of unused files. Restore or permanently delete removed projects, and restore automatic backups |
+| Left: About, Media, Trash | About fields, Skills and Awards (each item Draft or Published, with a private note), private About notes. List of uploaded files with where each is used, and deletion of unused files. Restore or permanently delete removed projects, and restore automatic backups |
 | Middle | Publication status (Draft, Published, Archived), Featured, card fields (title, subtitle, card text, category, type, role, tags, cover), details (year, team size, duration, links, fallback text), content blocks, private notes, Advanced (2D room, display status, color, contributions) |
 | Right | Preview of the real public page. Switch between Project page and Gallery, Desktop and Mobile (390px), Light and Dark. Reloads automatically after each save, keeping the scroll position |
 
@@ -85,6 +85,8 @@ The browser's localStorage is not used as a source of truth. Every change is wri
      - an unsupported block
    - Warnings:
      - missing alt text
+     - an image or video block without a file, an empty text block
+     - an award linked to a project that is not published
      - placeholder wording such as "to confirm", TBD or TODO
      - `·`, `–` or `—` used as a separator in a title or tag
      - a project whose 3D prop in scene.js would become standalone
@@ -103,9 +105,12 @@ The browser's localStorage is not used as a source of truth. Every change is wri
 Things that never reach the public data:
 - `publicationStatus`, `notes`, block `id`
 - Draft and Archived projects, Trash
+- Draft Skills and Awards, the private note of each item, and the About notes (`ws.about`)
 - Empty optional fields (subtitle, role, year, and so on)
 
-If `projects.js` is edited by hand, Studio shows a banner. **Import edits** replaces published projects, About, rooms and settings with the file's version. Drafts and notes are kept.
+If `projects.js` is edited by hand, Studio shows a banner. **Import edits** replaces published projects, About, rooms and settings with the file's version. Drafts and notes are kept, including draft Skills and Awards and the About notes.
+
+Skills and Awards are kept in the workspace under `about`, not in `profile`. Only items set to Published are written to `profile.skills` and `profile.awards`, so a draft item cannot reach `projects.js` even if Studio is not restarted after an update. After updating Studio code, restart it (`npm start`) and reload the page.
 
 ## How it fits the public site
 

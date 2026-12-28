@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import assert from 'node:assert/strict';
-import { readPublic, toWorkspace, toPublic, serialize, sha256, assertWorkspace, renderMarkdown, publicProject, checkPublish, prepareTechnical, technicalHtml, markdownErrors } from '../lib/portfolio.mjs';
+import { readPublic, toWorkspace, toPublic, serialize, sha256, assertWorkspace, renderMarkdown, publicProject, checkPublish, prepareTechnical, technicalHtml, markdownErrors, mergeAbout } from '../lib/portfolio.mjs';
 import { svgProblem, parseChartData, highlight } from '../lib/technical.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -81,5 +81,31 @@ assert.deepEqual(publicProject({ id: 'd', title: 'D', content: [{ id: 'x', type:
 const w5 = toWorkspace(original, '');
 w5.projects[0].content = [{ id: 'q', type: 'demo', demo: 'nope', params: {} }];
 assert.ok(checkPublish(w5, { mediaExists: () => true }).errors.some(e => e.includes('unknown template')), 'unknown demo template blocks publishing');
+// About lists: only Published items, without status or notes; drafts stay through an import.
+// About 목록: 공개 항목만, 상태와 메모 없이. 가져오기 후에도 초안 유지.
+const w6 = toWorkspace(original, '');
+w6.about.notes = 'about private';
+w6.about.skills = [{ title: 'Graphics', items: 'OpenGL', publicationStatus: 'published', notes: 'n1' }, { title: 'Draft group', items: 'X', publicationStatus: 'draft', notes: '' }];
+w6.about.awards = [{ title: 'Prize', event: '', year: '2024', project: 'nope', publicationStatus: 'published', notes: 'n2' }];
+const p6 = toPublic(w6);
+assert.deepEqual(p6.profile.skills, [{ title: 'Graphics', items: 'OpenGL' }], 'published skill only, private fields stripped');
+assert.deepEqual(p6.profile.awards, [{ title: 'Prize', year: '2024', project: 'nope' }], 'empty award fields dropped');
+assert.ok(!JSON.stringify(p6).includes('about private') && !JSON.stringify(p6).includes('Draft group'), 'About drafts and notes stay private');
+assert.ok(toPublic(w6, { includeDrafts: true }).profile.skills.length === 2, 'preview shows draft About items');
+assert.ok(checkPublish(w6, { mediaExists: () => true }).warnings.some(w => w.includes('not published')), 'award link to an unpublished project warns');
+const t6 = serialize(p6);
+const back6 = toWorkspace(readPublic(t6), '');
+assert.equal(serialize(toPublic(back6)), t6, 'About lists round-trip');
+assert.ok(!('skills' in back6.profile) && back6.about.skills[0].publicationStatus === 'published', 'imported lists go to ws.about');
+const m6 = mergeAbout(w6.about, p6.profile);
+assert.ok(m6.notes === 'about private' && m6.skills.length === 2 && m6.skills[0].notes === 'n1', 'import keeps drafts and notes');
+const old6 = structuredClone(w6);
+delete old6.about;
+old6.profile.skills = [{ title: 'S', items: 'x' }];
+assert.ok(!toPublic(old6).profile.skills, 'lists only come from ws.about');
+const w7 = toWorkspace(original, '');
+w7.projects[0].content = [{ id: 'i', type: 'image', src: '', alt: 'a' }, { id: 't', type: 'text', heading: 'H', text: ' ' }];
+const r7 = checkPublish(w7, { mediaExists: () => true });
+assert.ok(r7.warnings.some(w => w.includes('no file yet')) && r7.warnings.some(w => w.includes('"H" is empty')), 'empty image and text blocks warn');
 console.log('roundtrip: ALL PASS');
 if (process.argv.includes('--diff')) process.stdout.write(text);

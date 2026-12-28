@@ -30,7 +30,7 @@ Vanilla JavaScript, HTML, CSS. 공개 사이트에는 npm, 빌드, React, Three.
 
 v0.12부터 `projects.js`는 Portfolio Studio가 쓴다(Prettier 형식과 필드 순서 유지, 손으로 고친 내용은 Studio가 감지해 가져오기 가능). 작업 원본은 `studio/drafts/portfolio.json`(gitignore)이며 공개 상태(`publicationStatus`), 비공개 메모(`notes`), 블록 `id`는 공개 데이터에 들어가지 않는다. 공개 필드 중 빈 선택 필드는 생략한다.
 
-`settings.interactiveReady: false` → 초기 gallery, 버튼 순서 gallery/house. true → 초기 house, 순서 house/gallery. `settings.handStyle`('paper' 기본 / '3d')와 `settings.handImages`(자세별 `{src, anchor:[u,v], size}`, 기본 null)는 app.js가 `OOSScene.mount` 옵션으로 넘긴다. `profile`에는 name, headline, bio, education, github, email, resume (linkedin 옵션). 이메일/CV는 현재 비어 있음.
+`settings.interactiveReady: false` → 초기 gallery, 버튼 순서 gallery/house. true → 초기 house, 순서 house/gallery. `settings.handStyle`('paper' 기본 / '3d')와 `settings.handImages`(자세별 `{src, anchor:[u,v], size}`, 기본 null)는 app.js가 `OOSScene.mount` 옵션으로 넘긴다. `profile`에는 name, headline, bio, education, github, email, resume (linkedin 옵션). 이메일/CV는 현재 비어 있음. 선택 필드 `skills: [{title, items}]`, `awards: [{title, event?, year?, project?}]`가 있으면 About에 Skills, Awards 섹션을 그린다(`project`는 공개된 프로젝트일 때만 링크). Studio는 이 목록을 작업본 `about`에 항목별 Draft/Published로 두고, Published만 `profile`로 내보낸다.
 
 ```js
 {
