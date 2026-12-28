@@ -116,7 +116,7 @@ Replace the refined procedural props with Blender assets, develop retro material
 - Dangun OpenGL Animation, Yogijogi and Speakat are the featured projects, in that order. SDR Quatro-S follows once its publication details are confirmed.
 - Speakat has a subtitle and an image-led story with sections on its interaction architecture, movement and camera transitions, character visibility and reactions, and client interfaces. Unfinished features (sign-in flow, browser build) are not listed.
 - Project detail pages show an optional subtitle under the title. Search also matches subtitles.
-- About adds Research experience (general wording only) and Currently learning (Daily Graphics Lab).
+- About adds Research experience (general wording only) and Currently learning (Daily Graphics Lab, removed in v0.17).
 - 3D: the living-room television opens Speakat, the graphics workstation opens Dangun and the route map computer opens Yogijogi. Project labels show the project title while the prop keeps its own name in the touch list.
 
 ## v0.11.1: Regression check
@@ -161,3 +161,13 @@ Replace the refined procedural props with Blender assets, develop retro material
 - The About page shows Skills and Awards when the data has them. An award can link to its project while that project is published.
 - In Studio, each skill group and award is Draft or Published on its own and has a private note. Drafts and notes are never written to `projects.js`.
 - Prepare publish also warns about empty text blocks and image or video blocks without a file.
+
+## v0.17: Technologies and publications
+- Projects have a Technologies field next to Tags. Tags describe the work, Technologies list the languages, engines, libraries and tools. The detail page shows them in a "Built with" row, cards show tags only, and search covers both.
+- The About page shows Publications (citation, paper link, project link) when the data has them. In Studio each publication is Draft or Published with a private note, like Skills and Awards.
+- Prepare publish checks that a published publication has a citation and an http(s) link.
+- Text, code and figure blocks on the detail page now use the same width as the images.
+- The room panel in Interactive stops above the All projects and Saved buttons when its list is long.
+- Text blocks support **key phrases** in a medium weight and `code names`. Diagram labels support `code names` and line breaks with <br>.
+- On the detail page the back link stays under the header while scrolling, and Save project keeps its label: a saved project shows a filled bookmark.
+- About is reordered: greeting, introduction, an Interests line, contact links (Email, GitHub, LinkedIn), Education with periods, Research experience, then Skills, Publications and Awards, each after a divider, and the CV. Education is a list of Draft or Published items in Studio. Currently learning is no longer shown. Email may list several addresses separated by commas; each becomes its own link. An award can carry an announcement link.

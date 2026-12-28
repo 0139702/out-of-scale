@@ -29,12 +29,16 @@ export function readPublic(code) {
 // an older Studio that copies ws.profile to the public file still cannot publish them.
 // About 목록은 ws.about 에 두어 초안 항목이 ws.profile 에 섞이지 않게 한다.
 export const ABOUT_LISTS = {
+  education: ['text', 'period'],
   skills: ['title', 'items'],
-  awards: ['title', 'event', 'year', 'project'],
+  publications: ['citation', 'url', 'project'],
+  awards: ['title', 'event', 'year', 'url', 'project'],
 };
+// Education was one string before v0.17: it becomes a single item. 예전 문자열 학력은 항목 하나로.
+const listOf = v => (typeof v === 'string' ? (v.trim() ? [{ text: v.trim() }] : []) : v || []);
 export function aboutFromProfile(profile = {}) {
   const about = { notes: '' };
-  for (const k of Object.keys(ABOUT_LISTS)) about[k] = (profile[k] || []).map(i => ({ ...i, publicationStatus: 'published', notes: '' }));
+  for (const k of Object.keys(ABOUT_LISTS)) about[k] = listOf(profile[k]).map(i => ({ ...i, publicationStatus: 'published', notes: '' }));
   return about;
 }
 const profileWithoutLists = (profile = {}) => {
@@ -50,7 +54,7 @@ export function mergeAbout(current = {}, pubProfile = {}) {
   for (const k of Object.keys(ABOUT_LISTS)) {
     const old = current[k] || [];
     out[k] = [
-      ...fresh[k].map(i => ({ ...i, notes: old.find(o => o.publicationStatus === 'published' && o.title === i.title)?.notes || '' })),
+      ...fresh[k].map(i => ({ ...i, notes: old.find(o => o.publicationStatus === 'published' && o[ABOUT_LISTS[k][0]] === i[ABOUT_LISTS[k][0]])?.notes || '' })),
       ...old.filter(o => o.publicationStatus !== 'published'),
     ];
   }
@@ -76,7 +80,7 @@ export function withStudioFields(p, status) {
 }
 
 /* ── Workspace -> public data · 작업 데이터에서 공개 데이터로 ─────────────────────────────────────── */
-const PROJECT_ORDER = ['id', 'priority', 'projectType', 'individualRole', 'contributions', 'title', 'subtitle', 'category', 'room', 'featured', 'year', 'status', 'teamSize', 'duration', 'tags', 'art', 'color', 'image', 'imageAlt', 'summary', 'body', 'links', 'content'];
+const PROJECT_ORDER = ['id', 'priority', 'projectType', 'individualRole', 'contributions', 'title', 'subtitle', 'category', 'room', 'featured', 'year', 'status', 'teamSize', 'duration', 'tags', 'tech', 'art', 'color', 'image', 'imageAlt', 'summary', 'body', 'links', 'content'];
 const PROJECT_OPTIONAL = ['individualRole', 'subtitle', 'year', 'status', 'teamSize', 'duration', 'image', 'imageAlt', 'art', 'color'];
 const BLOCK_ORDER = {
   text: ['type', 'heading', 'text'],
@@ -90,7 +94,7 @@ const BLOCK_ORDER = {
   demo: ['type', 'demo', 'params', 'html', 'caption'],
 };
 const BLOCK_OPTIONAL = ['heading', 'caption', 'poster', 'filename', 'language', 'ratio', 'title', 'xLabel', 'yLabel'];
-const PROFILE_ORDER = ['name', 'headline', 'bio', 'education', 'interests', 'research', 'researchNote', 'learning', 'skills', 'awards', 'github', 'linkedin', 'email', 'resume'];
+const PROFILE_ORDER = ['name', 'headline', 'bio', 'education', 'interests', 'research', 'researchNote', 'learning', 'skills', 'publications', 'awards', 'github', 'linkedin', 'email', 'resume'];
 const PROFILE_OPTIONAL = ['interests', 'research', 'researchNote', 'linkedin'];
 const PRIVATE_KEYS = ['publicationStatus', 'notes'];
 
@@ -174,6 +178,7 @@ export function publicProject(p) {
   for (const k of PRIVATE_KEYS) delete out[k];
   for (const k of Object.keys(out)) if (k.startsWith('_')) delete out[k];
   dropEmpty(out, PROJECT_OPTIONAL);
+  if (Array.isArray(out.tech) && !out.tech.length) delete out.tech;
   if (Array.isArray(out.content)) {
     if (!out.content.length) delete out.content;
     else out.content = out.content.map(publicBlock);
@@ -187,14 +192,16 @@ export function toPublic(ws, { includeDrafts = false } = {}) {
   if (Array.isArray(profile.learning) && !profile.learning.length) delete profile.learning;
   // Only shown About items, without their status and private notes. 보이는 항목만, 상태와 메모 없이.
   for (const [k, fields] of Object.entries(ABOUT_LISTS)) {
-    const items = (ws.about?.[k] || [])
+    // A workspace from before v0.17 keeps education as a string in ws.profile. 예전 작업본 호환.
+    const source = ws.about?.[k] ?? (typeof ws.profile?.[k] === 'string' ? aboutFromProfile(ws.profile)[k] : []);
+    const items = source
       .filter(show)
       .map(i => {
         const out = {};
         for (const f of fields) if (String(i[f] ?? '').trim()) out[f] = String(i[f]).trim();
         return out;
       })
-      .filter(i => i.title);
+      .filter(i => i[fields[0]]);
     if (items.length) profile[k] = items;
   }
   return {
@@ -354,7 +361,7 @@ export function checkPublish(ws, { mediaExists, sceneSource = '' }) {
     for (const l of p.links || []) {
       if (!String(l.label || '').trim() || !urlOk(String(l.url || ''))) errors.push(`${where(p)}: link "${l.label || ''}" needs a label and an http(s) or mailto address.`);
     }
-    const texts = [p.title, p.subtitle, p.summary, p.individualRole, p.body, ...(p.tags || [])];
+    const texts = [p.title, p.subtitle, p.summary, p.individualRole, p.body, ...(p.tags || []), ...(p.tech || [])];
     for (const b of p.content || []) {
       if (!BLOCK_TYPES.includes(b.type)) errors.push(`${where(p)}: unsupported block type "${b.type}".`);
       if (b.type === 'image' && b.src && !String(b.alt || '').trim()) warnings.push(`${where(p)}: an image has no alt text.`);
@@ -373,19 +380,27 @@ export function checkPublish(ws, { mediaExists, sceneSource = '' }) {
     if (p.image && !mediaExists(p.image)) errors.push(`${where(p)}: cover file not found: ${p.image}`);
     if (p.image && !String(p.imageAlt || '').trim()) warnings.push(`${where(p)}: the cover image has no alt text.`);
     if (texts.some(t => t && PLACEHOLDER.test(t))) warnings.push(`${where(p)}: contains placeholder wording (to confirm, TBD, TODO).`);
-    if ([p.title, p.subtitle, p.individualRole, ...(p.tags || [])].some(t => t && SEPARATORS.test(t)))
+    if ([p.title, p.subtitle, p.individualRole, ...(p.tags || []), ...(p.tech || [])].some(t => t && SEPARATORS.test(t)))
       warnings.push(`${where(p)}: title, subtitle, role or tags use ·, – or — as a separator.`);
   }
   for (const p of ws.projects.filter(p => p.publicationStatus !== 'published').concat(ws.trash))
     if (sceneSource.includes(`'${p.id}'`)) warnings.push(`${where(p)}: not published, so its 3D object in scene.js stays as a standalone object without a project label.`);
   const prof = ws.profile || {};
+  for (const m of String(prof.email || '').split(/[\s,;]+/).filter(Boolean))
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) errors.push(`About: "${m}" is not an email address.`);
   if (prof.resume && !mediaExists(prof.resume)) errors.push(`About: CV file not found: ${prof.resume}`);
   for (const l of prof.learning || []) if (!urlOk(String(l.url || ''))) errors.push(`About: link "${l.title || ''}" needs an http(s) address.`);
   const shown = new Set(pub.map(p => p.id));
   for (const s of (ws.about?.skills || []).filter(i => i.publicationStatus === 'published'))
     if (!String(s.title || '').trim() || !String(s.items || '').trim()) errors.push('About: a published skill group needs a title and items.');
+  for (const c of (ws.about?.publications || []).filter(i => i.publicationStatus === 'published')) {
+    if (!String(c.citation || '').trim()) errors.push('About: a published publication needs its citation.');
+    if (c.url && !urlOk(c.url)) errors.push('About: a publication link must be an http(s) address.');
+    if (c.project && !shown.has(c.project)) warnings.push(`About: a publication links to "${c.project}", which is not published, so the link is not shown.`);
+  }
   for (const a of (ws.about?.awards || []).filter(i => i.publicationStatus === 'published')) {
     if (!String(a.title || '').trim()) errors.push('About: a published award needs a title.');
+    if (a.url && !urlOk(a.url)) errors.push(`About: the award "${a.title}" link must be an http(s) address.`);
     if (a.project && !shown.has(a.project)) warnings.push(`About: the award "${a.title}" links to "${a.project}", which is not published, so the link is not shown.`);
   }
   if (prof.github && !urlOk(prof.github)) errors.push('About: GitHub must be an http(s) address.');

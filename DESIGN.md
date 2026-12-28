@@ -67,9 +67,9 @@
 
 ## 상세 페이지 / About
 
-- Behance형 단일 컬럼 `.story` max-width 1112px, 원본 비율 이미지/영상 전체 폭, 이미지 사이 gap 0. 문단 블록 max-width 790px, padding 38px 20px, 모바일 26px 4px. 순서는 프로젝트별 `content` 배열.
-- Back → 제목, 짧은 소개, 메타, 태그, 저장 → 자유로운 콘텐츠 → 링크 → Back. 모든 프로젝트에 같은 섹션 강제 금지. Contribution을 별도 UI 박스로 뽑지 않는다.
-- About `.page` max-width 740px, 소개/학력/관심 분야/CV/Contact를 통합. CV PDF와 실제 연락처는 확인 후 추가.
+- Behance형 단일 컬럼 `.story` max-width 1112px, 원본 비율 이미지/영상 전체 폭, 이미지 사이 gap 0. 문단, 코드, 그림 블록도 이미지와 같은 전체 폭(v0.17, 사용자 요청으로 790px에서 통일), 문단 padding 38px 0, 모바일 26px 0. 순서는 프로젝트별 `content` 배열.
+- Back → 제목, 짧은 소개, 메타, 태그, 저장 → 자유로운 콘텐츠 → 링크 → Back. 위쪽 Back 링크는 스크롤해도 헤더 아래 10px에 남는다(반투명 배경, v0.17). 저장 버튼 문구는 Save project 그대로이고 저장되면 북마크 아이콘만 채운다. 모든 프로젝트에 같은 섹션 강제 금지. Contribution을 별도 UI 박스로 뽑지 않는다.
+- About `.page` max-width 740px, 소개/학력/관심 분야/CV/연락처를 통합. 순서: 인사 제목(Hello, I'm 이름.), 소개(줄바꿈 유지), Interests 한 줄(항목은 중간에서 줄바꿈하지 않음), 연락처 링크(Email, GitHub, LinkedIn, 값이 있을 때만. 이메일이 여러 개면 주소 자체를 링크 글자로), Education(기간 줄 아래 학교 줄, 끝의 괄호 설명은 다음 줄에 opacity 0.7), Research experience, 구분선 + Skills, 구분선 + Publications, 구분선 + Awards, CV. 구분선은 `.about-divider`(1px border 색). Currently learning은 표시하지 않는다. CV PDF는 확인 후 추가.
 - Footer 13px, 얇은 테두리, © Sun Cho / GitHub. 현재 Interactive에서는 숨김(전체 화면 조작 우선; 사용자 초기 시안에는 footer 있음, 최종 디자인에서 재검토 가능).
 
 ## Interactive UI

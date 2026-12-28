@@ -424,12 +424,68 @@ select {
   border-radius: var(--radius);
   margin-bottom: 24px;
 }
+/* Technologies: outlined tags after a small label, so they read apart from the project tags. */
+.tech-list {
+  align-items: center;
+  margin-top: 8px;
+}
+.tech-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-right: 2px;
+}
+.tag.is-tech {
+  background: transparent;
+  border: 1px solid var(--border);
+}
 /* About lists: one paragraph per skill group or award. */
 .about-list p + p {
   margin-top: 12px;
 }
 .about-meta {
   margin: 2px 0 0;
+}
+/* About top: greeting, two-line introduction, interests and contact links. 소개 상단 */
+.page.about h1 {
+  margin-bottom: 12px;
+}
+.page .about-bio {
+  white-space: pre-line;
+  margin: 0;
+}
+.page .about-interests {
+  margin: 10px 0 0;
+  color: var(--text-muted);
+}
+.about-interests .about-label {
+  color: var(--text);
+  font-weight: 500;
+  margin-right: 10px;
+}
+.page .about-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 16px 0 32px;
+}
+/* Education: the period line, then the school; a note in parentheses on its own line. 기간, 학교, 괄호 설명 */
+.about-dated span {
+  display: block;
+}
+.about-nowrap {
+  white-space: nowrap;
+}
+.about-note {
+  opacity: 0.7;
+}
+.about-period {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.about-divider {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 32px 0 28px;
 }
 .detail-grid {
   display: grid;
@@ -691,6 +747,23 @@ footer a:hover {
 .story-header .plain-btn {
   white-space: nowrap;
 }
+.story-header .plain-btn[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+/* The back link stays under the header while the story scrolls. 스크롤해도 헤더 아래에 남는 돌아가기 링크. */
+.story > .back:first-child {
+  position: sticky;
+  top: calc(var(--header-height) + 10px);
+  z-index: 5;
+  display: block;
+  width: fit-content;
+  padding: 5px 12px;
+  margin-left: -12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
 .story-content {
   display: flex;
   flex-direction: column;
@@ -726,11 +799,10 @@ footer a:hover {
   font-size: 13px;
   padding: 10px 0;
 }
+/* Text, code and figures share the full story width with the images (v0.17). */
 .story-text {
-  max-width: 790px;
   width: 100%;
-  align-self: center;
-  padding: 38px 20px;
+  padding: 38px 0;
 }
 .story-text h2 {
   margin-bottom: 12px;
@@ -740,6 +812,10 @@ footer a:hover {
   color: var(--text);
   line-height: 1.8;
   font-size: 16px;
+}
+/* **text** in Studio: a medium weight, enough to mark the key phrase without shouting. */
+.story-text strong {
+  font-weight: 500;
 }
 .story-text p + p {
   margin-top: 16px;
@@ -803,11 +879,13 @@ footer a:hover {
   border-bottom: 1px solid var(--border);
 }
 .story-md code,
+.story-text code,
 .story-code code {
   font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
   font-size: 0.9em;
 }
-.story-md :not(pre) > code {
+.story-md :not(pre) > code,
+.story-text code {
   background: var(--tag-bg);
   border-radius: 4px;
   padding: 1px 5px;
@@ -828,11 +906,9 @@ footer a:hover {
   font-size: inherit;
 }
 .story-code {
-  max-width: 790px;
   width: 100%;
-  align-self: center;
   margin: 0;
-  padding: 0 20px;
+  padding: 0;
 }
 .story-code pre {
   margin: 0;
@@ -901,11 +977,9 @@ footer a:hover {
   font-weight: 600;
 }
 .story-figure {
-  max-width: 790px;
   width: 100%;
-  align-self: center;
   margin: 0;
-  padding: 16px 20px;
+  padding: 16px 0;
 }
 .story-figure figcaption {
   color: var(--text-muted);
@@ -933,6 +1007,11 @@ html[data-katex='failed'] .katex-html {
   display: none;
 }
 /* Diagrams: Mermaid colours are CSS variables, mapped to the theme. 구조도 */
+/* `Name` in a diagram label: a code name in the monospace font of code blocks. */
+.story-diagram .dg-code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
+  font-size: 0.9em;
+}
 .story-diagram {
   overflow-x: auto;
   --mermaid-fontFamily: inherit;
@@ -1257,12 +1336,7 @@ svg.chart {
     font-size: 26px;
   }
   .story-text {
-    padding: 26px 4px;
-  }
-  .story-code,
-  .story-figure {
-    padding-left: 4px;
-    padding-right: 4px;
+    padding: 26px 0;
   }
 }
 
@@ -1643,8 +1717,9 @@ body[data-view='house'] .house-layout {
 
 /* ── Touch buttons · 소품 버튼 ──────────────────────────────────────────────────────────────────── */
 /* Small action controls supplement direct scene picking and keyboard access. */
+/* Ends above the All projects and Saved buttons (top 116px, buttons up to about 64px from the bottom). */
 .scene-panel {
-  max-height: calc(100% - 155px);
+  max-height: calc(100% - 196px);
   overflow: auto;
 }
 .touch-heading {

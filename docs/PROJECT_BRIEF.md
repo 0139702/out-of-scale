@@ -14,7 +14,7 @@ OUT OF SCALE = 프로젝트/포트폴리오 경험 이름. Please touch. = 일�
 
 - 빠른 열람: Work → Gallery → 검색/분류/중요도순 → 카드 → 상세 → Back.
 - 공간 탐색: Work → Interactive → 집 전체 보기 → 방 선택 → 확대된 방에서 물건 만지기 → 프로젝트 라벨 → 동일 상세 페이지 → 이전 카메라 상태 복원.
-- About: 소개, 학력, 관심 분야, CV 다운로드, Contact. 이메일/LinkedIn 등은 실제 값 확인 후 노출.
+- About: 소개, 관심 분야, 연락처(맨 위), 학력, CV 다운로드. 이메일 등은 실제 값 확인 후 노출.
 - 모든 프로젝트는 3D 오브젝트 제작 여부와 무관하게 Gallery에서 접근 가능. 3D 로딩 실패 시에도 접근 가능.
 
 ## 정보 구조
@@ -38,10 +38,10 @@ OUT OF SCALE = 프로젝트/포트폴리오 경험 이름. Please touch. = 일�
 | 10 | dangun | Dangun OpenGL Animation | Graphics / Individual (featured) | Graphics 방 CRT 워크스테이션 |
 | 20 | yogijogi | Yogijogi | Development / Team (featured) | Development 방 경로 지도 컴퓨터 |
 | 30 | speakat | Speakat | Development / Team (featured) | 거실 TV |
-| 110 | service-robot | Service platform robot | Design / Team | Design 방 로봇 |
+| 110 | service-robot | 손씀 (Service Platform Robot) | Design / Team | Design 방 로봇 |
 | 120 | smart-fridge | Smart refrigerator | Side projects / Team | Side projects 방 냉장고 |
 
-Daily Graphics Lab과 OUT OF SCALE은 갤러리에서 제외한다(Daily Graphics Lab은 About의 Currently Learning 후보, OUT OF SCALE은 사이트 자체). 관련 3D 소품(CRT 워크스테이션, 하우스 모형, 셰이딩 조각)은 프로젝트 링크 없이 단독 인터랙션으로 유지한다. SDR Quatro-S 등 다음 공개 후보와 상세 명세는 로컬 전용 `local/docs/PORTFOLIO_CONTENT.md`에서 관리한다. 확인되지 않은 역할, 연도, 기술 태그는 쓰지 않고 필드를 생략한다.
+Daily Graphics Lab과 OUT OF SCALE은 갤러리에서 제외한다(Daily Graphics Lab은 About에 표시하지 않음, OUT OF SCALE은 사이트 자체). 관련 3D 소품(CRT 워크스테이션, 하우스 모형, 셰이딩 조각)은 프로젝트 링크 없이 단독 인터랙션으로 유지한다. SDR Quatro-S 등 다음 공개 후보와 상세 명세는 로컬 전용 `local/docs/PORTFOLIO_CONTENT.md`에서 관리한다. 확인되지 않은 역할, 연도, 기술 태그는 쓰지 않고 필드를 생략한다.
 
 위 순서·문구·팀 기여는 초안. 실제 프로젝트 목록과 우선순위는 사용자가 확정. 미확인 수치나 수상·연구 결과를 지어내지 않는다. 카드 역할 한 줄, 상세 안에서 기여를 자연스럽게 설명. 이미지를 중심으로 팀의 결과와 개인의 구현/의사결정을 구분한다. 고정 기여도 백분율 또는 별도 Contribution 패널은 사용하지 않는다.
 

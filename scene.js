@@ -3246,7 +3246,7 @@
       room = plans[4];
       prop(
         'design-robot',
-        'Service platform robot',
+        '손씀',
         -6.35,
         2.3,
         1.28,

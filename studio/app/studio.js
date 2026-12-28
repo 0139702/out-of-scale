@@ -199,7 +199,7 @@ function renderSide() {
   }
   const f = S.filter;
   const filtering = f.q || f.cat || f.status;
-  const items = ordered().filter(p => (!f.cat || p.category === f.cat) && (!f.status || p.publicationStatus === f.status) && (!f.q || [p.title, p.subtitle, p.id, ...(p.tags || [])].join(' ').toLowerCase().includes(f.q.toLowerCase())));
+  const items = ordered().filter(p => (!f.cat || p.category === f.cat) && (!f.status || p.publicationStatus === f.status) && (!f.q || [p.title, p.subtitle, p.id, ...(p.tags || []), ...(p.tech || [])].join(' ').toLowerCase().includes(f.q.toLowerCase())));
   side.innerHTML = `
     <div class="side-tools">
       <button class="primary wide" data-act="new-project">New project</button>
@@ -262,7 +262,8 @@ function projectForm(p) {
       ${field('Project type', `<select data-f="projectType"><option value="">Not shown</option>${['Individual', 'Team'].map(t => `<option ${t === p.projectType ? 'selected' : ''}>${t}</option>`).join('')}</select>`)}
     </div>
     ${field('Your role', text('individualRole', p.individualRole), 'Leave empty if not confirmed. Example: Unity Client Developer (3D Interaction and Animation)')}
-    ${field('Tags', text('tags', (p.tags || []).join(', ')), 'Separate with commas.')}
+    ${field('Tags', text('tags', (p.tags || []).join(', ')), 'What the project is about. Separate with commas.')}
+    ${field('Technologies', text('tech', (p.tech || []).join(', ')), 'Languages, engines, libraries and tools you used. Separate with commas.')}
     <div class="cover">
       <span class="label">Cover image</span>
       ${mediaSlot('cover', p.image, 'image/*')}
@@ -336,7 +337,7 @@ function blockEditor(b, i) {
   const k = `data-block="${b.id}"`;
   const inp = (key, v, attrs = '') => `<input type="text" ${k} data-k="${key}" value="${esc(v)}" ${attrs}>`;
   let body = '';
-  if (b.type === 'text') body = field('Heading', inp('heading', b.heading)) + field('Text', `<textarea ${k} data-k="text" rows="4">${esc(b.text)}</textarea>`, 'Leave an empty line between paragraphs.');
+  if (b.type === 'text') body = field('Heading', inp('heading', b.heading)) + field('Text', `<textarea ${k} data-k="text" rows="4">${esc(b.text)}</textarea>`, 'Leave an empty line between paragraphs. **text** marks a key phrase (medium weight) and `Name` marks a code name.');
   else if (b.type === 'markdown')
     body = `<div class="mdbar" role="toolbar" aria-label="Markdown formatting">${[
       ['h2', 'Heading'],
@@ -358,7 +359,7 @@ function blockEditor(b, i) {
   else if (b.type === 'math')
     body = field('Formula (LaTeX)', `<textarea class="mono" ${k} data-k="tex" rows="3" spellcheck="false" placeholder="S(t) = 3t^2 - 2t^3">${esc(b.tex)}</textarea>`, 'Displayed as a centred equation. For math inside a sentence, use $...$ in a Markdown block.') + checkLine(b) + field('Caption', inp('caption', b.caption));
   else if (b.type === 'diagram')
-    body = field('Mermaid source', `<textarea class="mono" ${k} data-k="source" rows="6" spellcheck="false" placeholder="flowchart LR&#10;  A[Mesh] --> B[Shading]">${esc(b.source)}</textarea>`, 'Flowchart, sequence, class, state and other Mermaid diagrams. Colours follow the site theme. Links (click) are not supported.') + checkLine(b) + field('Alt text', inp('alt', b.alt), 'What the diagram shows, for screen readers.') + field('Caption', inp('caption', b.caption));
+    body = field('Mermaid source', `<textarea class="mono" ${k} data-k="source" rows="6" spellcheck="false" placeholder="flowchart LR&#10;  A[Mesh] --> B[Shading]">${esc(b.source)}</textarea>`, 'Flowchart, sequence, class, state and other Mermaid diagrams. Colours follow the site theme. Links (click) are not supported. In a label, `Name` marks a code name and <br> breaks the line where you want it.') + checkLine(b) + field('Alt text', inp('alt', b.alt), 'What the diagram shows, for screen readers.') + field('Caption', inp('caption', b.caption));
   else if (b.type === 'chart')
     body = `<div class="grid2">${field('Chart type', `<select ${k} data-k="chart">${['line', 'bar', 'scatter'].map(c => `<option value="${c}" ${b.chart === c ? 'selected' : ''}>${c[0].toUpperCase() + c.slice(1)}</option>`).join('')}</select>`)}${field('Title', inp('title', b.title))}</div><div class="grid2">${field('X axis label', inp('xLabel', b.xLabel))}${field('Y axis label', inp('yLabel', b.yLabel))}</div>${field('Data', `<textarea class="mono" ${k} data-k="data" rows="6" spellcheck="false" placeholder="frame,LOD0,LOD2&#10;1,4.1,1.2&#10;2,4.3,1.1">${esc(b.data)}</textarea>`, 'First row: column names. First column: x values (numbers or labels). Up to 4 more columns, one per series. Comma or tab separated, so you can paste from a spreadsheet. Leave a cell empty for a gap.')}${checkLine(b)}${field('Alt text', inp('alt', b.alt), 'The main point of the chart, for screen readers. The numbers are also listed under the chart.')}${field('Caption', inp('caption', b.caption))}`;
   else if (b.type === 'demo') {
@@ -406,10 +407,10 @@ function mediaSlot(slot, src, accept) {
 
 // About lists and private notes live in ws.about. Each item is Draft or Published on its own.
 // About 목록과 메모는 ws.about 에 있다. 항목마다 초안 또는 공개.
-const about = () => (S.ws.about ||= { notes: '', skills: [], awards: [] });
-const ABOUT_ITEM = { skills: { title: '', items: '' }, awards: { title: '', event: '', year: '', project: '' } };
+const about = () => (S.ws.about ||= { notes: '', education: [], skills: [], publications: [], awards: [] });
+const ABOUT_ITEM = { education: { text: '', period: '' }, skills: { title: '', items: '' }, publications: { citation: '', url: '', project: '' }, awards: { title: '', event: '', year: '', url: '', project: '' } };
 function aboutItems(list) {
-  const items = about()[list] || [];
+  const items = (about()[list] ||= []);
   const inp = (i, k, v, type = 'text') => `<input type="${type}" data-alist="${list}" data-i="${i}" data-k="${k}" value="${esc(v || '')}">`;
   const status = (i, v) => `<select data-alist="${list}" data-i="${i}" data-k="publicationStatus">${['draft', 'published'].map(s => `<option value="${s}" ${s === v ? 'selected' : ''}>${statusLabel(s)}</option>`).join('')}</select>`;
   const projectSelect = (i, v) => `<select data-alist="${list}" data-i="${i}" data-k="project"><option value="">None</option>${S.ws.projects.map(p => `<option value="${esc(p.id)}" ${p.id === v ? 'selected' : ''}>${esc(p.title || p.id)} (${statusLabel(p.publicationStatus)})</option>`).join('')}</select>`;
@@ -417,9 +418,13 @@ function aboutItems(list) {
     items
       .map((it, i) => {
         const fields =
-          list === 'skills'
+          list === 'publications'
+            ? `${field('Citation', `<textarea data-alist="${list}" data-i="${i}" data-k="citation" rows="3">${esc(it.citation || '')}</textarea>`)}<div class="grid2">${field('Link', inp(i, 'url', it.url, 'url'), 'Paper page, for example DBpia.')}${field('Project', projectSelect(i, it.project), 'Linked only while the project is published.')}</div>`
+            : list === 'education'
+            ? `<div class="grid2">${field('Period', inp(i, 'period', it.period), 'Example: 2023.03 - 2027.02')}${field('School and program', inp(i, 'text', it.text))}</div>`
+            : list === 'skills'
             ? `<div class="grid2">${field('Group', inp(i, 'title', it.title), 'Example: Graphics')}${field('Skills', inp(i, 'items', it.items), 'Separate with commas.')}</div>`
-            : `${field('Award', inp(i, 'title', it.title))}<div class="grid3">${field('Event', inp(i, 'event', it.event))}${field('Year', inp(i, 'year', it.year))}${field('Project', projectSelect(i, it.project), 'Linked only while the project is published.')}</div>`;
+            : `${field('Award', inp(i, 'title', it.title))}<div class="grid3">${field('Event', inp(i, 'event', it.event))}${field('Year', inp(i, 'year', it.year))}${field('Project', projectSelect(i, it.project), 'Linked only while the project is published.')}</div>${field('Link', inp(i, 'url', it.url, 'url'), 'Announcement or certificate page.')}`;
         return `<div class="learn">${field('Status', status(i, it.publicationStatus), 'Draft items show only in the Studio preview.')}${fields}${field('Private note', `<textarea data-alist="${list}" data-i="${i}" data-k="notes" rows="2">${esc(it.notes || '')}</textarea>`, 'Stays in Studio.')}<button data-act="about-del" data-list="${list}" data-i="${i}">Remove</button></div>`;
       })
       .join('') + `<button data-act="about-add" data-list="${list}">Add item</button>`
@@ -429,15 +434,17 @@ function aboutForm() {
   const a = S.ws.profile;
   const t = (k, v) => `<input type="text" data-a="${k}" value="${esc(v)}">`;
   const ta = (k, v) => `<textarea data-a="${k}" rows="3">${esc(v)}</textarea>`;
-  return `<div class="form-head"><div><h1>About</h1><p class="muted">One page with introduction, education, research experience, learning, CV and contact.</p></div></div>
+  return `<div class="form-head"><div><h1>About</h1><p class="muted">One page: greeting, introduction, interests and contact links, then education, research experience, skills, publications, awards and CV.</p></div></div>
   <section class="card"><h2>Introduction</h2>
     ${field('Name', t('name', a.name))}
     ${field('Headline', t('headline', a.headline))}
     ${field('Introduction', ta('bio', a.bio))}
-    ${field('Education', ta('education', a.education))}
-    ${field('Interests', ta('interests', a.interests), 'Optional. Interest areas only.')}
+    ${field('Interests', ta('interests', a.interests), 'Optional. One line under the introduction. Interest areas only.')}
     ${field('Research experience', ta('research', a.research), 'General wording. No unpublished titles, methods, data or results.')}
     ${field('Research filter note', ta('researchNote', a.researchNote), 'Shown in Gallery when the Research category has no published projects.')}
+  </section>
+  <section class="card"><h2>Education</h2><p class="muted small">Only Published entries appear on the About page, in this order.</p>
+    ${aboutItems('education')}
   </section>
   <section class="card"><h2>Currently learning</h2>
     ${(a.learning || [])
@@ -450,6 +457,9 @@ function aboutForm() {
   <section class="card"><h2>Skills</h2><p class="muted small">Only Published groups appear on the About page.</p>
     ${aboutItems('skills')}
   </section>
+  <section class="card"><h2>Publications</h2><p class="muted small">Only Published entries appear on the About page.</p>
+    ${aboutItems('publications')}
+  </section>
   <section class="card"><h2>Awards</h2><p class="muted small">Only Published awards appear on the About page.</p>
     ${aboutItems('awards')}
   </section>
@@ -457,7 +467,7 @@ function aboutForm() {
     <span class="label">CV (PDF)</span>${mediaSlot('resume', a.resume, 'application/pdf')}
     ${field('GitHub', t('github', a.github))}
     ${field('LinkedIn', t('linkedin', a.linkedin), 'Optional')}
-    ${field('Email', t('email', a.email), 'Optional. Shown publicly when filled.')}
+    ${field('Email', t('email', a.email), 'Optional. Shown publicly when filled. Separate several addresses with a comma.')}
   </section>
   <section class="card"><h2>Private notes</h2>
     ${field('Notes', `<textarea data-about-notes rows="8">${esc(about().notes || '')}</textarea>`, 'Stays in Studio. Never written to the public site.')}
@@ -565,7 +575,7 @@ function refreshPreview() {
 /* ── Edits · 편집 ──────────────────────────────────────────────────────────────────────────── */
 function setField(p, f, el) {
   if (f === 'featured') p.featured = el.checked;
-  else if (f === 'tags') p.tags = el.value.split(',').map(s => s.trim()).filter(Boolean);
+  else if (f === 'tags' || f === 'tech') p[f] = el.value.split(',').map(s => s.trim()).filter(Boolean);
   else if (f === 'contributions') p.contributions = el.value.split('\n').map(s => s.trim()).filter(Boolean);
   else p[f] = el.value;
   if (f === 'category' && ROOM_FOR[el.value] && p.publicationStatus === 'draft') p.room = ROOM_FOR[el.value];

@@ -147,6 +147,21 @@ export function svgProblem(svg) {
   if (/<style[\s>]/i.test(svg) && /@import|url\(\s*['"]?(?!#)/i.test(svg)) return 'external references are not allowed';
   return '';
 }
+// Authoring helpers for labels. `Name` marks a code name, shown in a monospace font. A label that
+// uses <br> keeps the author's line breaks on desktop: automatic wrapping is turned off there. The phone
+// layout still wraps long lines so the text stays readable.
+// 라벨 안 `이름`은 코드 글꼴로. <br>이 있으면 데스크톱은 쓴 대로 줄을 나누고, 휴대폰은 자동 줄바꿈을 유지한다.
+export function prepareDiagramSource(src, { wrap = false } = {}) {
+  // Mermaid reads a label that starts with a backtick as a markdown string, so code marks inside
+  // quoted labels become the #96; entity. A label that is one markdown string ("`**bold**`") stays.
+  let out = src.replace(/"([^"\n]*`[^"\n]*)"/g, (m, t) => (/^`[^`]*`$/.test(t) && !/^`[\w.]+`$/.test(t) ? m : `"${t.replace(/`/g, '#96;')}"`));
+  if (!wrap && /<br\s*\/?>/i.test(out) && !/^\s*---/.test(out)) out = `---\nconfig:\n  flowchart:\n    wrappingWidth: 2000\n---\n${out}`;
+  return out;
+}
+// Text between backticks in the SVG becomes a monospace tspan. 코드 이름을 고정폭 글꼴로.
+export function markCodeNames(svg) {
+  return svg.replace(/>([^<>]*`[^<>`]+`[^<>]*)</g, (m, t) => `>${t.replace(/`([^`<>]+)`/g, '<tspan class="dg-code">$1</tspan>')}<`);
+}
 export async function renderDiagram(source) {
   const src = String(source ?? '').trim();
   const key = hash(src);
@@ -158,8 +173,10 @@ export async function renderDiagram(source) {
       // Two layouts: one for the 750 px text column, one for phones (graphs may turn LR into TB).
       // Separate ids keep the marker ids of the two copies apart. 데스크톱용과 휴대폰용 배치를 따로 만든다.
       const api = await mermaidApi();
-      const wide = await api.render(`dg-${key}-w`, src, { availableWidth: WIDE });
-      const narrow = await api.render(`dg-${key}-n`, src, { availableWidth: NARROW });
+      const wide = await api.render(`dg-${key}-w`, prepareDiagramSource(src), { availableWidth: WIDE });
+      const narrow = await api.render(`dg-${key}-n`, prepareDiagramSource(src, { wrap: true }), { availableWidth: NARROW });
+      wide.svg = markCodeNames(wide.svg);
+      narrow.svg = markCodeNames(narrow.svg);
       const problem = svgProblem(wide.svg) || svgProblem(narrow.svg);
       if (problem) out = { error: `Diagram not used: ${problem}.` };
       else {

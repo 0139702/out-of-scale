@@ -75,6 +75,11 @@
       .join('');
   const tags = p =>
     `<div class="tags">${p.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>`;
+  // Technologies used, kept apart from the project tags. 사용 기술은 프로젝트 태그와 따로.
+  const techList = p =>
+    p.tech?.length
+      ? `<div class="tags tech-list"><span class="tech-label">Built with</span>${p.tech.map(t => `<span class="tag is-tech">${esc(t)}</span>`).join('')}</div>`
+      : '';
   function thumb(p) {
     return p.image
       ? `<img class="thumb" src="${esc(p.image)}" alt="${esc(p.imageAlt || p.title)}" loading="lazy">`
@@ -97,6 +102,7 @@
           p.individualRole,
           p.projectType,
           ...p.tags,
+          ...(p.tech || []),
           ...(p.contributions || []),
         ]
           .join(' ')
@@ -188,6 +194,16 @@
   /* ── Project detail · 프로젝트 상세 ───────────────────────────────────────────────────────────────
      Free sequence of image / video / text blocks · 이미지 · 영상 · 문단 자유 배치 */
   // Project stories are ordered blocks, shared by gallery and interactive mode.
+  // Inline marks in text blocks: **medium emphasis** and `code`. 문단 안의 강조(중간 굵기)와 코드 표기.
+  const inlineMarks = t =>
+    esc(t)
+      .split(/(`[^`\n]+`)/)
+      .map((s, i) =>
+        i % 2
+          ? `<code>${s.slice(1, -1)}</code>`
+          : s.replace(/\*\*(?=\S)([^*]+?)\*\*/g, '<strong>$1</strong>'),
+      )
+      .join('');
   function storyBlock(b) {
     if (b.type === 'image')
       return `<figure class="story-image">${b.src ? `<img src="${esc(b.src)}" alt="${esc(b.alt || '')}" loading="lazy">` : `<div class="story-placeholder" style="aspect-ratio:${b.ratio === 'wide' ? '16/7' : '16/9'}">${icon('image')}<span>Project image not added</span></div>`}${b.caption ? `<figcaption>${esc(b.caption)}</figcaption>` : ''}</figure>`;
@@ -197,7 +213,7 @@
       )
         .split(/\n\s*\n/)
         .filter(Boolean)
-        .map(t => `<p>${esc(t)}</p>`)
+        .map(t => `<p>${inlineMarks(t)}</p>`)
         .join('')}</section>`;
     if (b.type === 'video' && b.src)
       return `<figure class="story-image"><video controls playsinline preload="metadata" src="${esc(b.src)}"${b.poster ? ` poster="${esc(b.poster)}"` : ''}></video>${b.caption ? `<figcaption>${esc(b.caption)}</figcaption>` : ''}</figure>`;
@@ -270,7 +286,7 @@
       { type: 'text', text: p.body },
       { type: 'image', src: '', alt: '', ratio: 'wide' },
     ];
-    main.innerHTML = `<article class="story"><a class="back" href="#/">← Back to ${state.mode === 'gallery' ? 'gallery' : 'interactive view'}</a><header class="story-header"><div><h1>${esc(p.title)}</h1>${p.subtitle ? `<p class="story-subtitle">${esc(p.subtitle)}</p>` : ''}<p class="story-summary">${esc(p.summary)}</p><p class="story-meta">${metaItems(p.category, p.projectType, p.year, p.teamSize, p.duration)}</p>${tags(p)}</div><button class="plain-btn" data-save="${p.id}" aria-pressed="${saved.has(p.id)}">${icon('bookmark')} ${saved.has(p.id) ? 'Saved' : 'Save project'}</button></header><div class="story-content">${blocks.map(storyBlock).join('')}</div>${p.links.length ? `<div class="story-links">${p.links.map(l => `<a class="plain-btn" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)} ↗</a>`).join(' ')}</div>` : ''}<a class="back story-end" href="#/">← Back to projects</a></article>`;
+    main.innerHTML = `<article class="story"><a class="back" href="#/">← Back to ${state.mode === 'gallery' ? 'gallery' : 'interactive view'}</a><header class="story-header"><div><h1>${esc(p.title)}</h1>${p.subtitle ? `<p class="story-subtitle">${esc(p.subtitle)}</p>` : ''}<p class="story-summary">${esc(p.summary)}</p><p class="story-meta">${metaItems(p.category, p.projectType, p.year, p.teamSize, p.duration)}</p>${tags(p)}${techList(p)}</div><button class="plain-btn" data-save="${p.id}" aria-pressed="${saved.has(p.id)}">${icon('bookmark')} Save project</button></header><div class="story-content">${blocks.map(storyBlock).join('')}</div>${p.links.length ? `<div class="story-links">${p.links.map(l => `<a class="plain-btn" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)} ↗</a>`).join(' ')}</div>` : ''}<a class="back story-end" href="#/">← Back to projects</a></article>`;
     loadMathStyles();
     loadDemos();
   }
@@ -283,10 +299,58 @@
     const project = projects.find(p => p.id === a.project);
     const meta =
       a.event || a.year ? `<span class="meta about-meta">${metaItems(a.event, a.year)}</span>` : '';
-    return `<p><strong>${esc(a.title)}</strong>${meta}${project ? `<a href="#/project/${project.id}">${esc(project.title)}</a>` : ''}</p>`;
+    const links = [
+      a.url
+        ? `<a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">Announcement ↗</a>`
+        : '',
+      project ? `<a href="#/project/${project.id}">${esc(project.title)}</a>` : '',
+    ].filter(Boolean);
+    return `<p><strong>${esc(a.title)}</strong>${meta}${links.length ? `<span class="meta about-meta">${links.map(l => `<span>${l}</span>`).join('')}</span>` : ''}</p>`;
+  }
+  function publicationItem(c) {
+    const project = projects.find(p => p.id === c.project);
+    const links = [
+      c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">Paper ↗</a>` : '',
+      project ? `<a href="#/project/${project.id}">${esc(project.title)}</a>` : '',
+    ].filter(Boolean);
+    return `<p>${esc(c.citation)}${links.length ? `<span class="meta about-meta">${links.map(l => `<span>${l}</span>`).join('')}</span>` : ''}</p>`;
   }
   function page(which) {
-    main.innerHTML = `<article class="page"><a class="back" href="#/">← Back to projects</a><h1>About</h1><p>${esc(profile.bio)}</p><section><h2>Education</h2><p>${esc(profile.education)}</p></section>${profile.interests ? `<section><h2>Interests</h2><p>${esc(profile.interests)}</p></section>` : ''}${profile.research ? `<section><h2>Research experience</h2><p>${esc(profile.research)}</p></section>` : ''}${profile.learning?.length ? `<section><h2>Currently learning</h2>${profile.learning.map(l => `<p><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.title)} ↗</a><br>${esc(l.text)}</p>`).join('')}</section>` : ''}${profile.skills?.length ? `<section class="about-list"><h2>Skills</h2>${profile.skills.map(s => `<p><strong>${esc(s.title)}</strong><br>${esc(s.items)}</p>`).join('')}</section>` : ''}${profile.awards?.length ? `<section class="about-list"><h2>Awards</h2>${profile.awards.map(awardItem).join('')}</section>` : ''}<section id="cv-section"><h2>CV</h2>${profile.resume ? `<a class="plain-btn" href="${esc(profile.resume)}" download>Download CV (PDF) ↓</a>` : '<p>CV PDF has not been added yet.</p>'}</section><section id="contact-section"><h2>Contact</h2><p><a href="${esc(profile.github)}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>${profile.linkedin ? `<br><a href="${esc(profile.linkedin)}" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>` : ''}${profile.email ? `<br><a href="mailto:${esc(profile.email)}">${esc(profile.email)}</a>` : ''}</p></section></article>`;
+    // Greeting, introduction, interests and contact links first, then the lists. Dividers set off
+    // Skills, Publications and Awards. 인사, 소개, 관심 분야, 연락처 다음에 목록. 구분선으로 묶음을 나눈다.
+    const ext = (url, label) =>
+      `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`;
+    // Several addresses may be separated by commas; then each address is its own link.
+    // 주소가 여러 개면 쉼표로 구분하고 각각 링크로 보여 준다.
+    const emails = String(profile.email || '')
+      .split(/[\s,;]+/)
+      .filter(Boolean);
+    const contact = [
+      ...emails.map(m => `<a href="mailto:${esc(m)}">${emails.length > 1 ? esc(m) : 'Email'}</a>`),
+      profile.github && ext(profile.github, 'GitHub'),
+      profile.linkedin && ext(profile.linkedin, 'LinkedIn'),
+    ].filter(Boolean);
+    // Each interest stays on one line; a closing note in parentheses goes on its own lighter line.
+    // 관심 분야는 항목 단위로 줄바꿈, 끝의 괄호 설명은 다음 줄에 흐리게.
+    const interests = t =>
+      t
+        .split(/(, | and )/)
+        .map((s, i) => (i % 2 ? esc(s) : `<span class="about-nowrap">${esc(s)}</span>`))
+        .join('');
+    const withNote = t => {
+      const m = /^(.*\S)\s*(\([^()]*\))$/.exec(t);
+      return m ? `${esc(m[1])}<span class="about-note">${esc(m[2])}</span>` : esc(t);
+    };
+    const education = Array.isArray(profile.education)
+      ? profile.education
+      : profile.education
+        ? [{ text: profile.education }]
+        : [];
+    const list = (title, items, item) =>
+      items?.length
+        ? `<hr class="about-divider"><section class="about-list"><h2>${title}</h2>${items.map(item).join('')}</section>`
+        : '';
+    main.innerHTML = `<article class="page about"><a class="back" href="#/">← Back to projects</a><h1>Hello, I'm ${esc(profile.name)}.</h1><p class="about-bio">${esc(profile.bio)}</p>${profile.interests ? `<p class="about-interests"><span class="about-label">Interests</span>${interests(profile.interests)}</p>` : ''}${contact.length ? `<p class="about-contact" id="contact-section">${contact.join('')}</p>` : ''}${education.length ? `<section class="about-list"><h2>Education</h2>${education.map(e => `<p class="about-dated">${e.period ? `<span class="about-period">${esc(e.period)}</span>` : ''}<span>${withNote(e.text)}</span></p>`).join('')}</section>` : ''}${profile.research ? `<section><h2>Research experience</h2><p>${esc(profile.research)}</p></section>` : ''}${profile.learning?.length ? `<section><h2>Currently learning</h2>${profile.learning.map(l => `<p>${ext(l.url, esc(l.title))}<br>${esc(l.text)}</p>`).join('')}</section>` : ''}${list('Skills', profile.skills, s => `<p><strong>${esc(s.title)}</strong><br>${esc(s.items)}</p>`)}${list('Publications', profile.publications, publicationItem)}${list('Awards', profile.awards, awardItem)}<section id="cv-section"><h2>CV</h2>${profile.resume ? `<a class="plain-btn" href="${esc(profile.resume)}" download>Download CV (PDF) ↓</a>` : '<p>CV PDF has not been added yet.</p>'}</section></article>`;
   }
   function route() {
     closeScene();
@@ -368,8 +432,8 @@
           document.querySelector('[data-category="Saved"]')
         )?.focus();
       } else {
+        // The label stays; the filled bookmark shows the saved state. 문구는 그대로, 채운 북마크로 저장 상태 표시.
         b.setAttribute('aria-pressed', saved.has(id));
-        b.innerHTML = icon('bookmark') + (saved.has(id) ? ' Saved' : ' Save project');
       }
     }
   });

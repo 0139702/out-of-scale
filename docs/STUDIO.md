@@ -21,8 +21,8 @@ npm start        # http://127.0.0.1:4173/
 |---|---|
 | Top bar | Save status. "Saved to disk at hh:mm:ss" appears only after the file has actually been written. Undo and Redo (Ctrl+Z, Ctrl+Shift+Z), Open preview site, Prepare publish |
 | Left: Projects | Search, category and status filters. Drag the handle or use the arrows to set the order (`priority`). Status badges. New project |
-| Left: About, Media, Trash | About fields, Skills and Awards (each item Draft or Published, with a private note), private About notes. List of uploaded files with where each is used, and deletion of unused files. Restore or permanently delete removed projects, and restore automatic backups |
-| Middle | Publication status (Draft, Published, Archived), Featured, card fields (title, subtitle, card text, category, type, role, tags, cover), details (year, team size, duration, links, fallback text), content blocks, private notes, Advanced (2D room, display status, color, contributions) |
+| Left: About, Media, Trash | About fields (Email takes several addresses separated by commas, and Prepare publish checks each one), Education (period and school), Skills, Publications and Awards (an award can link to its announcement page) (each item Draft or Published, with a private note), private About notes. List of uploaded files with where each is used, and deletion of unused files. Restore or permanently delete removed projects, and restore automatic backups |
+| Middle | Publication status (Draft, Published, Archived), Featured, card fields (title, subtitle, card text, category, type, role, tags, cover), Technologies (languages, engines, libraries and tools, kept apart from tags), details (year, team size, duration, links, fallback text), content blocks, private notes, Advanced (2D room, display status, color, contributions) |
 | Right | Preview of the real public page. Switch between Project page and Gallery, Desktop and Mobile (390px), Light and Dark. Reloads automatically after each save, keeping the scroll position |
 
 On narrow screens (1180px or less), the Edit / Preview buttons in the top bar switch between the two panels.
@@ -45,6 +45,8 @@ Technical blocks (v0.14):
 - Markdown blocks also take `$inline$` and `$$display$$` math, and fenced code with a language (```` ```glsl ````) is highlighted. A `$` next to a space or followed by a digit stays a dollar sign ($5), and `\$` is always one.
 - Math, Diagram and Chart blocks are checked as you type. An error appears under the field (for example the line and column of a Mermaid syntax error) and blocks Write public files until fixed. The rendered result is in the preview.
 - Diagrams: links (`click`) are refused. The colours come from the site theme, so the same diagram works in Light and Dark. A wide diagram gets a second layout for phones; if it would be too small even on desktop, the compact layout is used for both.
+- In a diagram label, `Name` shows a code name in a monospace font, and `<br>` breaks the line where you want it. When a diagram uses `<br>`, automatic wrapping is turned off on desktop so the breaks stay as written; the phone layout still wraps long lines.
+- In a Text block, `**text**` marks a key phrase in a medium weight (500) and `` `Name` `` marks a code name. Use it for one to three phrases a paragraph.
 - Charts: paste a table from a spreadsheet (tab separated) or type comma separated values. First row: column names. First column: x values (numbers, or labels for bars). Up to 4 series, told apart by line pattern, marker shape and fill tone rather than colour. Empty cells are gaps. Each chart has a desktop and a phone drawing.
 - KaTeX commands that need trust (`\href`, `\url`, `\includegraphics`, `\html...`) are refused and reported.
 
@@ -105,12 +107,12 @@ The browser's localStorage is not used as a source of truth. Every change is wri
 Things that never reach the public data:
 - `publicationStatus`, `notes`, block `id`
 - Draft and Archived projects, Trash
-- Draft Skills and Awards, the private note of each item, and the About notes (`ws.about`)
+- Draft Education, Skills, Publications and Awards, the private note of each item, and the About notes (`ws.about`)
 - Empty optional fields (subtitle, role, year, and so on)
 
-If `projects.js` is edited by hand, Studio shows a banner. **Import edits** replaces published projects, About, rooms and settings with the file's version. Drafts and notes are kept, including draft Skills and Awards and the About notes.
+If `projects.js` is edited by hand, Studio shows a banner. **Import edits** replaces published projects, About, rooms and settings with the file's version. Drafts and notes are kept, including draft Skills, Publications and Awards and the About notes.
 
-Skills and Awards are kept in the workspace under `about`, not in `profile`. Only items set to Published are written to `profile.skills` and `profile.awards`, so a draft item cannot reach `projects.js` even if Studio is not restarted after an update. After updating Studio code, restart it (`npm start`) and reload the page.
+Education, Skills, Publications and Awards are kept in the workspace under `about`, not in `profile`. Only items set to Published are written to `profile.education`, `profile.skills`, `profile.publications` and `profile.awards`. An older workspace whose education is a single text is turned into one Education item on load, so a draft item cannot reach `projects.js` even if Studio is not restarted after an update. After updating Studio code, restart it (`npm start`) and reload the page.
 
 ## How it fits the public site
 
