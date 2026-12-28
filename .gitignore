@@ -1,2 +1,18 @@
+# Local-only material: never tracked, never deployed (GitHub Pages serves tracked files only).
+# 로컬 전용 자료: Git 추적 및 배포 대상이 아니다.
+
+# Local docs: content specs, editor spec, drafts, unpublished notes
+local/
+
+# Local references: third-party reference images and internal previews
 docs/references/
 docs/previews/
+
+# Portfolio Studio drafts and uploads (future local admin tool)
+studio/drafts/
+studio/uploads/
+
+# Editor and OS noise
+.DS_Store
+Thumbs.db
+node_modules/

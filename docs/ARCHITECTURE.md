@@ -77,5 +77,5 @@ WebGL 셰이더는 월드 좌표, normal, UV, procedural pattern, local light, e
 - README의 오래된 Explore/Next 문구와 v0.8 설명 충돌. 실제 동작을 우선하여 문서 갱신.
 - 네이티브 WebGL 경로는 v0.9에서 로컬 Intel UHD Graphics 770(ANGLE Direct3D 11)으로 확인. 외장 GPU/모바일/Edge 미검증. 충돌/스키닝/완전한 IK/GLB 로딩/그림자 맵 없음.
 - `scene.js`가 한 파일에 계속 커지고 있다(정리 후 약 5,300줄). 읽기 좋게 줄바꿈 · 섹션 제목은 달았지만 모듈 분리는 사용자 동의 후 별도 작업으로 진행.
-- `projects.js`에 임시 내용, `Research · Research` 중복, 'scope to confirm' 표기. 공개용 실제 콘텐츠 작성 전 정리. 언어 전환 미구현.
+- v0.10: `projects.js`는 공개 확인된 내용만 담는다(미확인 역할·연도는 필드 생략). 삭제된 id의 예전 링크는 'Project not available' 페이지, 저장 목록은 로드 시 존재하는 id만 남긴다. 프로젝트가 없는 3D 소품은 `project: null`로 단독 인터랙션. 언어 전환 미구현.
 - CSS에 이전 버전 `.detail-grid`, `.facts`, `.intro` 등이 남아 있다. 삭제 시 현재 사용 여부 확인, 일괄 재설계 금지.

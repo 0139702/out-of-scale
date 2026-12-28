@@ -1577,6 +1577,17 @@
         labelLayer = host.querySelector('.scene-labels'),
         panel = host.querySelector('.scene-panel'),
         status = host.querySelector('.scene-status');
+      // Status line: the object or room name in bold, then a plain sentence. No separator characters.
+      // 상태 줄: 이름은 굵게, 설명은 평문. 구분 기호를 쓰지 않는다.
+      function say(head, text) {
+        if (!head) {
+          status.textContent = text;
+          return;
+        }
+        const b = document.createElement('strong');
+        b.textContent = head;
+        status.replaceChildren(b, ' ' + text);
+      }
       const gl = canvas.getContext('webgl', {
         antialias: true,
         alpha: false,
@@ -2735,7 +2746,7 @@
       box(-1.5, 0.048, 3.3, 4.3, 0.035, 2.8, '#c1a77c', { pattern: 3 });
       prop(
         'living-tv',
-        'Featured projects',
+        'Television',
         -0.9,
         0.65,
         2.5,
@@ -2777,7 +2788,7 @@
             );
           }
         },
-        'facial-animation',
+        null,
       );
       shade(-1.5, 5.1, 3.1, 1.1);
       {
@@ -2881,7 +2892,7 @@
       clockProp('living-clock', -3.4, 1.22);
       prop(
         'living-model',
-        'OUT OF SCALE',
+        'Miniature house model',
         1.27,
         2.0,
         1.1,
@@ -2890,18 +2901,18 @@
         (x, z) => {
           box(x, 0.46, z, 1.05, 0.86, 0.9, '#74513e');
           box(x, 0.94, z, 1.22, 0.13, 1.05, '#c6b79b');
-          box(x - 0.25, 1.1, z, 0.45, 0.22, 0.57, '#b84e46');
-          box(x + 0.2, 1.1, z, 0.43, 0.22, 0.57, '#729390');
+          box(x - 0.25, 1.1, z, 0.45, 0.22, 0.57, '#b84e46', { part: 'mroom' }).k = 0;
+          box(x + 0.2, 1.1, z, 0.43, 0.22, 0.57, '#729390', { part: 'mroom' }).k = 1;
           box(x, 1.29, z - 0.26, 0.9, 0.42, 0.07, '#e2cc9f');
         },
-        'out-of-scale',
+        null,
       );
 
       /* ── Graphics room · 그래픽스 방 ───────────────────────────────────────────────────────────── */
       room = plans[1];
       prop(
         'graphics-crt',
-        'Daily Graphics Lab',
+        'Graphics workstation',
         1.3,
         -5.0,
         2.8,
@@ -2914,12 +2925,12 @@
           keyboard(x - 0.47, z + 0.39);
           box(x + 0.48, 0.96, z + 0.39, 0.38, 0.055, 0.24, '#a6b5ae');
         },
-        'daily-graphics',
+        null,
       );
       chairProp('graphics-chair', 1.3, -3.9, '#304950');
       prop(
         'graphics-sample',
-        'OUT OF SCALE',
+        'Shading sculpture',
         3.0,
         -2.45,
         1.7,
@@ -2930,7 +2941,7 @@
           cyl(x, 0.81, z, 1.2, 0.14, 1.2, '#a1a9a1');
           sphere(x, 1.36, z, 0.95, 0.95, 0.95, '#b3b9a4', { pattern: 5 });
         },
-        'out-of-scale',
+        null,
       );
       box(3.8, 1.02, -6.04, 2.35, 0.93, 0.06, '#262f37');
       box(3.8, 1.02, -6.0, 2.23, 0.82, 0.03, '#9ec1b4', { pattern: 4, tex: 'shader', glow: 0.25 });
@@ -2958,10 +2969,13 @@
       teapotProp('graphics-teapot', -0.62, 0.92, -5.8);
 
       /* ── Research room · 연구실 ──────────────────────────────────────────────────────────────── */
+      // The face is a procedural rendering demo, not research output, and links to no project.
+      // Published research projects can later attach to the computer or evidence board here.
+      // 얼굴은 절차적 렌더링 데모이며 연구 결과물이 아니다. 공개된 연구는 이후 이 방의 소품에 연결한다.
       room = plans[2];
       prop(
         'research-head',
-        'Speech-driven facial animation',
+        'Face Rendering Demo',
         4.8,
         3.25,
         1.65,
@@ -3067,7 +3081,7 @@
           }
           for (const o of objects.slice(first)) o.anim = 'head';
         },
-        'facial-animation',
+        null,
       );
       // Capture equipment rather than a duplicate workstation.
       cameraProp('research-cam-0', 'Capture camera (left)', 3.15, 4.2, 4.8, 3.25);
@@ -3337,6 +3351,7 @@
         'utility-fridge': 'door',
         'design-robot': 'robot',
         'research-head': 'face',
+        'living-model': 'model',
         'graphics-sample': 'sample',
         'dev-computer': 'map',
       };
@@ -3424,11 +3439,11 @@
         animating = true;
       };
       const sampleMats = [
-        { name: 'Phong · ambient + diffuse + specular (R·V)^24', shade: 3 },
-        { name: 'Blinn-Phong · half vector, tighter highlight (N·H)^90', shade: 4 },
-        { name: 'Toon · banded diffuse, hard highlight, rim outline', shade: 5 },
-        { name: 'Flat · one normal per triangle', shade: 1 },
-        { name: 'Lambert · smooth diffuse only, N·L', shade: 2 },
+        { name: 'Phong: ambient + diffuse + specular, (R·V)^24', shade: 3 },
+        { name: 'Blinn-Phong: half vector, tighter highlight, (N·H)^90', shade: 4 },
+        { name: 'Toon: banded diffuse, hard highlight, rim outline', shade: 5 },
+        { name: 'Flat: one normal per triangle', shade: 1 },
+        { name: 'Lambert: smooth diffuse only, N·L', shade: 2 },
       ]; /* the sculpture cycles classic shading models */
 
       /* ── Lift shadows · 들어 올린 소품 그림자 ──────────────────────────────────────────────────────── */
@@ -3761,14 +3776,14 @@
         faceScan = -10,
         faceAt = -1e9;
       const faceStages = [
-          'Mannequin',
-          'Speaking · procedural mumble, not research output',
-          'Geometry · smooth quad mesh and its wireframe',
-          'Low poly · flat shading, few polygons',
-          'Point cloud · the surface sampled as points',
-          'Landmarks · 68 tracked feature points and contours',
-          'Rendered · scattering skin, real eyes and strand-lit hair',
-          'Papercraft · the textured face on a low-poly mesh',
+          'Mannequin: a procedurally generated face',
+          'Speaking: procedural mouth motion, not research output',
+          'Geometry: smooth quad mesh and its wireframe',
+          'Low poly: flat shading, few polygons',
+          'Point cloud: the surface sampled as points',
+          'Landmarks: 68 procedural feature points and contours',
+          'Rendered: scattering skin, real eyes and strand-lit hair',
+          'Papercraft: the textured face on a low-poly mesh',
         ],
         faceOf = v => (v ? ((v - 1) % 7) + 1 : 0);
       function handRig(f, r, n, ps, th) {
@@ -4087,19 +4102,20 @@
       function actionHint(p) {
         return {
           light: 'Click to switch light',
-          computer: 'Hover to type · Click to switch screen',
+          computer: 'Hover to type, click to switch screen',
           screen: 'Click to switch television',
           door: 'Click to open / close',
-          grab: 'Click to lift · Drag or arrow keys to move',
+          grab: 'Click to lift, drag or use arrow keys to move',
           robot: 'Click to wake / rest robot',
-          face: 'Click to step through the face pipeline',
+          face: 'Click to step through the rendering stages',
           sample: 'Click to cycle shading model',
+          model: 'Click to pop the rooms up',
           map: 'Click to illuminate route map',
           drawer: 'Click a drawer to pull it out',
           chair: 'Click to pull out / tuck in',
           book: 'Click to open / close',
           table: 'Click to tap the table',
-          plant: 'Click to spin · it blooms',
+          plant: 'Click to spin and it blooms',
           ball: 'Click to bounce',
           camera: 'Click to take a photo',
           duck: 'Click to squeak',
@@ -4116,7 +4132,7 @@
             light: p.spot
               ? on
                 ? 'Spotlight off'
-                : 'Spotlight on · lighting ' + p.subject
+                : 'Spotlight on, lighting ' + p.subject
               : worldState.lights[p.room]
                 ? 'Light off'
                 : 'Light on',
@@ -4129,19 +4145,20 @@
             map: on ? 'Route lit' : 'Route dimmed',
             drawer: drawerLabel(p),
             chair: on ? 'Pulled out' : 'Tucked in',
-            book: on ? 'Open · sketch notes' : 'Closed',
-            table: 'Tapped · things hop',
+            book: on ? 'Open to sketch notes' : 'Closed',
+            table: 'Tapped, things hop',
             plant: on ? 'In bloom' : 'Resting',
             ball: 'Bouncing',
             camera:
               (worldState.variants[p.id] || 0) +
               ' shot' +
               ((worldState.variants[p.id] || 0) === 1 ? '' : 's') +
-              ' · prints on the floor',
-            duck: 'Squeak · rubber duck debugging: explain the bug out loud',
+              ', prints on the floor',
+            duck: 'Squeak. Rubber duck debugging: explain the bug out loud',
             teapot: 'Whistling',
-            arduino: on ? 'Sketch running · beep beep, LEDs chase' : 'Sketch stopped',
-            clock: 'Twelve hours fly by · back to now',
+            arduino: on ? 'Sketch running, beep beep, LEDs chase' : 'Sketch stopped',
+            clock: 'Twelve hours fly by, then back to now',
+            model: 'A house inside the house',
           }[p.action] || actionHint(p)
         );
       }
@@ -4190,10 +4207,7 @@
           held = held === p.id ? null : p.id;
           pulse = null;
           if (held) sfx('pick');
-          status.textContent =
-            p.title +
-            ' · ' +
-            (held ? 'Lifted · arrow keys move · click or Escape to put down' : 'Put down');
+          say(p.title, held ? 'Lifted. Arrow keys move it; click or Escape puts it down.' : 'Put down');
           wake();
           return;
         }
@@ -4201,13 +4215,13 @@
         const now = performance.now();
         pulse = { id: p.id, time: now, contact: now + (reduced ? 0 : 190) };
         pending.push({ at: pulse.contact, fn: () => applyAction(p, performance.now()) });
-        status.textContent = p.title + ' · ' + actionHint(p);
+        say(p.title, actionHint(p));
         wake();
       }
       function putDown() {
         const p = propById[held];
         held = null;
-        if (p) status.textContent = p.title + ' · Put down';
+        if (p) say(p.title, 'Put down');
         wake();
       }
       function applyAction(p, now) {
@@ -4245,6 +4259,9 @@
         } else if (p.action === 'table') {
           kick('hop:' + p.id, 1.5);
           sfx('thud');
+        } else if (p.action === 'model') {
+          kick('hop:' + p.id, 2.4);
+          sfx('pop');
         } else if (p.action === 'plant') {
           worldState.power[p.id] = !worldState.power[p.id];
           worldState.variants[p.id] = (worldState.variants[p.id] || 0) + 1;
@@ -4298,7 +4315,7 @@
           } else if (p.action === 'map') sfx('click');
           else sfx(on ? 'crtOff' : 'crtOn');
         }
-        status.textContent = p.title + ' · ' + stateLabel(p);
+        say(p.title, stateLabel(p));
         wake();
       }
 
@@ -4377,6 +4394,7 @@
             S[id] = spring('book:' + id, worldState.power[id] ? 1 : 0, dt, 70, 0.78);
           else if (p.action === 'table')
             S[id] = spring('hop:' + id, 0, dt, 260, 0.25, 0, 0.3, v => sfx('clink'));
+          else if (p.action === 'model') S[id] = spring('hop:' + id, 0, dt, 150, 0.3);
           else if (p.action === 'plant') {
             S[id] = spring('rustle:' + id, 0, dt, 90, 0.12);
             S[id + ':spin'] = spring(
@@ -4843,6 +4861,9 @@
           }
           if (p.action === 'map' && o.basePattern === 4)
             o.glow = lerp(o.baseGlow, 0.95, S[p.id] || 0);
+          // the miniature's two rooms pop up, the second a beat behind
+          if (p.action === 'model' && o.part === 'mroom')
+            o.pos[1] += Math.max(0, (S[p.id] || 0) * (o.k ? 0.7 : 1));
           if (p.action === 'sample' && o.kind === 'sphere') {
             o.pos[1] += S[p.id] || 0;
             o.rot += S[p.id + ':spin'] || 0;
@@ -4993,7 +5014,7 @@
         hover = null;
         setPanel();
         makeLabels();
-        status.textContent = r.name + ' · Touch an object or open its project label';
+        say(r.name, 'Touch an object or open a project label.');
         wake();
       }
       function reset() {
@@ -5005,7 +5026,7 @@
         hover = null;
         setPanel();
         makeLabels();
-        status.textContent = 'Drag to orbit · Scroll to zoom';
+        say(null, 'Drag to orbit. Scroll to zoom.');
         wake();
       }
       function setHover(id) {
@@ -5015,13 +5036,10 @@
           b.classList.toggle('is-hovered', b.dataset.anchor === id);
         const p = props.find(p => p.id === id),
           r = roomById(id);
-        status.textContent = p
-          ? p.title + ' · ' + actionHint(p)
-          : r
-            ? 'Enter · ' + r.name
-            : selected
-              ? roomById(selected).name + ' · Select an object'
-              : 'Drag to orbit · Scroll to zoom';
+        if (p) say(p.title, actionHint(p));
+        else if (r) say(r.name, 'Click to enter');
+        else if (selected) say(roomById(selected).name, 'Select an object');
+        else say(null, 'Drag to orbit. Scroll to zoom.');
         wake();
       }
       function makeLabels() {
@@ -5786,7 +5804,7 @@
         held = null;
         pulse = null;
         grabDrag = null;
-        status.textContent = 'Tidied up · objects and switches restored';
+        say('Tidied up', 'Objects and switches restored');
         wake();
       };
       const snd = host.querySelector('[data-scene=sound]');
@@ -5831,7 +5849,7 @@
       night = nightGoal;
       makeLabels();
       setPanel();
-      if (selected) status.textContent = roomById(selected).name + ' · Select an object';
+      if (selected) say(roomById(selected).name, 'Select an object');
       resize();
       wake();
       const clockTick = setInterval(() => {

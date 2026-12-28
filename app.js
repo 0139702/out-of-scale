@@ -38,6 +38,10 @@
   try {
     saved = new Set(JSON.parse(storage.get('oos-saved') || '[]'));
   } catch {}
+  // Drop saved ids whose project is no longer public, so counts and the Saved filter stay true.
+  // 공개 데이터에서 빠진 프로젝트 id 는 저장 목록에서 제거.
+  for (const id of saved) if (!projects.some(p => p.id === id)) saved.delete(id);
+  storage.set('oos-saved', JSON.stringify([...saved]));
 
   /* ── View state and gallery list · 화면 상태와 갤러리 목록 ────────────────────────────────────────────
      Default order is the user's priority, never chronological · 기본 정렬은 priority 오름차순 */
@@ -62,6 +66,13 @@
     'Side projects',
     'Saved',
   ];
+  // Metadata as separate items; spacing comes from CSS, not separator characters.
+  // 메타데이터는 개별 항목으로, 구분 기호 대신 CSS 간격으로 나눈다.
+  const metaItems = (...v) =>
+    v
+      .filter(Boolean)
+      .map(x => `<span>${esc(x)}</span>`)
+      .join('');
   const tags = p =>
     `<div class="tags">${p.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>`;
   function thumb(p) {
@@ -70,7 +81,7 @@
       : `<div class="thumb noimg">${icon('image')}<span>Image not added</span></div>`;
   }
   function card(p) {
-    return `<article class="project-card"><a class="project-link" href="#/project/${p.id}">${thumb(p)}<div class="card-body"><h2 class="card-title">${esc(p.title)}</h2><div class="meta">${esc(p.category)} · ${esc(p.projectType || '')} · ${esc(p.year)}</div><p class="card-role">${esc(p.individualRole || p.role)}</p>${tags(p)}</div></a><button class="save" data-save="${p.id}" aria-label="${saved.has(p.id) ? 'Remove saved project' : 'Save project'}: ${esc(p.title)}" aria-pressed="${saved.has(p.id)}">${icon('bookmark')}</button></article>`;
+    return `<article class="project-card"><a class="project-link" href="#/project/${p.id}">${thumb(p)}<div class="card-body"><h2 class="card-title">${esc(p.title)}</h2><div class="meta">${metaItems(p.category, p.projectType, p.year)}</div>${p.individualRole || p.role ? `<p class="card-role">${esc(p.individualRole || p.role)}</p>` : ''}${tags(p)}</div></a><button class="save" data-save="${p.id}" aria-label="${saved.has(p.id) ? 'Remove saved project' : 'Save project'}: ${esc(p.title)}" aria-pressed="${saved.has(p.id)}">${icon('bookmark')}</button></article>`;
   }
   function list() {
     const q = state.query.trim().toLowerCase();
@@ -92,7 +103,7 @@
           .includes(q),
     );
     if (state.sort === 'newest')
-      items.sort((a, b) => b.year.localeCompare(a.year) || priorityOrder(a, b));
+      items.sort((a, b) => (b.year || '').localeCompare(a.year || '') || priorityOrder(a, b));
     else if (state.sort === 'az') items.sort((a, b) => a.title.localeCompare(b.title));
     else items.sort(priorityOrder);
     document.querySelector('#results').innerHTML = items.length
@@ -123,11 +134,11 @@
     document.body.dataset.view = state.mode;
     let el = document.querySelector('#view');
     if (state.mode === 'gallery') {
-      el.innerHTML = `<div class="toolbar"><div class="filters" aria-label="Project categories">${categories.map(c => `<button class="filter" data-category="${c}">${c}</button>`).join('')}</div><div class="search-tools"><label class="search">${icon('search')}<input type="search" id="search" aria-label="Search projects" placeholder="Search projects" value="${esc(state.query)}"></label><select id="sort" aria-label="Sort projects"><option value="priority">Selected order</option><option value="newest">Newest first</option><option value="az">A–Z</option></select></div></div><p id="count" class="count" aria-live="polite"></p><div class="gallery" id="results"></div>`;
+      el.innerHTML = `<div class="toolbar"><div class="filters" aria-label="Project categories">${categories.map(c => `<button class="filter" data-category="${c}">${c}</button>`).join('')}</div><div class="search-tools"><label class="search">${icon('search')}<input type="search" id="search" aria-label="Search projects" placeholder="Search projects" value="${esc(state.query)}"></label><select id="sort" aria-label="Sort projects"><option value="priority">Selected order</option><option value="newest">Newest first</option><option value="az">Alphabetical</option></select></div></div><p id="count" class="count" aria-live="polite"></p><div class="gallery" id="results"></div>`;
       document.querySelector('#sort').value = state.sort;
       list();
     } else {
-      el.innerHTML = `<div class="scene-shell"><canvas tabindex="0" aria-label="Interactive 3D house. Drag to rotate, scroll or press plus and minus to zoom. Use room buttons to select a room."></canvas><div class="scene-labels"></div><div class="scene-heading"><strong>OUT OF SCALE.</strong><span>Please touch.</span></div><aside class="scene-panel" hidden></aside><div class="scene-tools"><div class="scene-status">Drag empty space to orbit · Touch objects</div><div class="scene-toolrow"><button data-scene="reset" title="House overview">Overview</button><button data-scene="tidy" title="Restore objects and switches">Tidy up</button><button data-scene="sound" aria-pressed="false" title="Object sounds (off by default)">Sound off</button><button data-scene="zoom-out" aria-label="Zoom out">−</button><button data-scene="zoom-in" aria-label="Zoom in">+</button><select data-scene="debug" aria-label="Rendering mode"><option value="0">Rendered</option><option value="1">Normals</option><option value="2">Unlit</option></select></div></div><div class="scene-links"><button data-scene="all">All projects</button><button data-scene="saved">Saved</button></div></div>`;
+      el.innerHTML = `<div class="scene-shell"><canvas tabindex="0" aria-label="Interactive 3D house. Drag to rotate, scroll or press plus and minus to zoom. Use room buttons to select a room."></canvas><div class="scene-labels"></div><div class="scene-heading"><strong>OUT OF SCALE.</strong><span>Please touch.</span></div><aside class="scene-panel" hidden></aside><div class="scene-tools"><div class="scene-status">Drag empty space to orbit. Touch objects.</div><div class="scene-toolrow"><button data-scene="reset" title="House overview">Overview</button><button data-scene="tidy" title="Restore objects and switches">Tidy up</button><button data-scene="sound" aria-pressed="false" title="Object sounds (off by default)">Sound off</button><button data-scene="zoom-out" aria-label="Zoom out">−</button><button data-scene="zoom-in" aria-label="Zoom in">+</button><select data-scene="debug" aria-label="Rendering mode"><option value="0">Rendered</option><option value="1">Normals</option><option value="2">Unlit</option></select></div></div><div class="scene-links"><button data-scene="all">All projects</button><button data-scene="saved">Saved</button></div></div>`;
       try {
         activeScene = window.OOSScene.mount(el.querySelector('.scene-shell'), {
           projects,
@@ -164,7 +175,7 @@
       .querySelectorAll('[data-room]')
       .forEach(b => b.setAttribute('aria-pressed', b.dataset.room === r.id));
     document.querySelector('#room-panel').innerHTML =
-      `<h2>${esc(r.name)}</h2><p>${items.length} projects</p>${items.map(p => `<a class="room-item" href="#/project/${p.id}">${esc(p.title)}<small>${esc(p.category)} · ${esc(p.year)}</small></a>`).join('') || '<p>No projects yet.</p>'}`;
+      `<h2>${esc(r.name)}</h2><p>${items.length} projects</p>${items.map(p => `<a class="room-item" href="#/project/${p.id}">${esc(p.title)}<small>${metaItems(p.category, p.year)}</small></a>`).join('') || '<p>No projects yet.</p>'}`;
   }
 
   /* ── Project detail · 프로젝트 상세 ───────────────────────────────────────────────────────────────
@@ -191,13 +202,13 @@
       { type: 'text', text: p.body },
       { type: 'image', src: '', alt: '', ratio: 'wide' },
     ];
-    main.innerHTML = `<article class="story"><a class="back" href="#/">← Back to ${state.mode === 'gallery' ? 'gallery' : 'interactive view'}</a><header class="story-header"><div><h1>${esc(p.title)}</h1><p class="story-summary">${esc(p.summary)}</p><p class="story-meta">${esc(p.category)} · ${esc(p.projectType || '')} · ${esc(p.year)}${p.teamSize ? ' · ' + esc(p.teamSize) : ''}${p.duration ? ' · ' + esc(p.duration) : ''}</p>${tags(p)}</div><button class="plain-btn" data-save="${p.id}" aria-pressed="${saved.has(p.id)}">${icon('bookmark')} ${saved.has(p.id) ? 'Saved' : 'Save project'}</button></header><div class="story-content">${blocks.map(storyBlock).join('')}</div>${p.links.length ? `<div class="story-links">${p.links.map(l => `<a class="plain-btn" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)} ↗</a>`).join(' ')}</div>` : ''}<a class="back story-end" href="#/">← Back to projects</a></article>`;
+    main.innerHTML = `<article class="story"><a class="back" href="#/">← Back to ${state.mode === 'gallery' ? 'gallery' : 'interactive view'}</a><header class="story-header"><div><h1>${esc(p.title)}</h1><p class="story-summary">${esc(p.summary)}</p><p class="story-meta">${metaItems(p.category, p.projectType, p.year, p.teamSize, p.duration)}</p>${tags(p)}</div><button class="plain-btn" data-save="${p.id}" aria-pressed="${saved.has(p.id)}">${icon('bookmark')} ${saved.has(p.id) ? 'Saved' : 'Save project'}</button></header><div class="story-content">${blocks.map(storyBlock).join('')}</div>${p.links.length ? `<div class="story-links">${p.links.map(l => `<a class="plain-btn" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)} ↗</a>`).join(' ')}</div>` : ''}<a class="back story-end" href="#/">← Back to projects</a></article>`;
   }
 
   /* ── Routing · 라우팅 ──────────────────────────────────────────────────────────────────────────
      Hash routes: #/, #/about, #/project/<id> · 해시 경로는 바꾸지 않음 */
   function page(which) {
-    main.innerHTML = `<article class="page"><a class="back" href="#/">← Back to projects</a><h1>About</h1><p>${esc(profile.bio)}</p><section><h2>Education</h2><p>${esc(profile.education)}</p></section><section><h2>Interests</h2><p>Computer graphics, technical art, facial animation and interactive systems.</p></section><section id="cv-section"><h2>CV</h2>${profile.resume ? `<a class="plain-btn" href="${esc(profile.resume)}" download>Download CV (PDF) ↓</a>` : '<p>CV PDF has not been added yet.</p>'}</section><section id="contact-section"><h2>Contact</h2><p><a href="${esc(profile.github)}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>${profile.linkedin ? `<br><a href="${esc(profile.linkedin)}" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>` : ''}${profile.email ? `<br><a href="mailto:${esc(profile.email)}">${esc(profile.email)}</a>` : ''}</p></section></article>`;
+    main.innerHTML = `<article class="page"><a class="back" href="#/">← Back to projects</a><h1>About</h1><p>${esc(profile.bio)}</p><section><h2>Education</h2><p>${esc(profile.education)}</p></section><section><h2>Interests</h2><p>Computer Graphics, Character Animation and Facial Retargeting.</p></section><section id="cv-section"><h2>CV</h2>${profile.resume ? `<a class="plain-btn" href="${esc(profile.resume)}" download>Download CV (PDF) ↓</a>` : '<p>CV PDF has not been added yet.</p>'}</section><section id="contact-section"><h2>Contact</h2><p><a href="${esc(profile.github)}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>${profile.linkedin ? `<br><a href="${esc(profile.linkedin)}" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>` : ''}${profile.email ? `<br><a href="mailto:${esc(profile.email)}">${esc(profile.email)}</a>` : ''}</p></section></article>`;
   }
   function route() {
     closeScene();
@@ -214,15 +225,19 @@
     if (path === 'project') {
       const p = projects.find(x => x.id === id);
       if (p) detail(p);
-      else main.innerHTML = '<h1>Project not found</h1><a href="#/">Back to projects</a>';
+      // Removed or unknown ids (old links, saved bookmarks) get a calm page back to the work list.
+      // 삭제되었거나 없는 id(예전 링크 등)는 목록으로 돌아가는 안내 페이지.
+      else
+        main.innerHTML =
+          '<article class="page"><a class="back" href="#/">← Back to projects</a><h1>Project not available</h1><p>This project is not part of the portfolio right now.</p></article>';
     } else if (['about', 'cv', 'contact'].includes(path)) page(path);
     else home();
     document.title =
       (path === 'project'
-        ? projects.find(p => p.id === id)?.title || 'Project'
+        ? projects.find(p => p.id === id)?.title || 'Project not available'
         : path
           ? path[0].toUpperCase() + path.slice(1)
-          : 'Portfolio') + ' — Sun Cho';
+          : 'Portfolio') + ' | Sun Cho';
     window.scrollTo(0, 0);
     if (['cv', 'contact'].includes(path))
       document.getElementById(path + '-section')?.scrollIntoView();

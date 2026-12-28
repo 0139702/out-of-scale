@@ -19,7 +19,7 @@ A lightweight portfolio for Sun Cho. The existing Gallery and image-led project 
 ## Source
 - `projects.js`: shared project data and story blocks; `priority` controls gallery order.
 - `app.js`: gallery, theme, bookmarks, page navigation and renderer lifecycle.
-- `scene.js`: camera math, procedural 3D mesh construction, WebGL shaders, Canvas CPU fallback, picking and projected labels. Room geometry is in `plans`; props are defined by `prop()` with a project ID. Room lists use the shared project categories; new projects in existing categories appear in the room list automatically, but new unique 3D props require scene edits.
+- `scene.js`: camera math, procedural 3D mesh construction, WebGL shaders, Canvas CPU fallback, picking and projected labels. Room geometry is in `plans`; props are defined by `prop()` with a project ID, or `null` for a standalone prop that only has its own interaction. Room lists use the shared project categories; new projects in existing categories appear in the room list automatically, but new unique 3D props require scene edits.
 - `style.css`: existing gallery style plus full-viewport 3D layer.
 - `index.html`: entry point.
 
@@ -97,3 +97,12 @@ Replace the refined procedural props with Blender assets, develop retro material
 - Fixed: the cactus and bonsai soil flickered because it shared a height with the pot rim (z-fighting with face culling off); the soil now sits just above the rim.
 - Pointer picking now prefers a small object sitting inside a larger object's footprint (the duck on the desk, the teapot on the drawers).
 - CPU fallback renderer: walls are built from pieces about 1 m long, so the depth sort no longer paints a wall over objects standing against it (the swatch drawers and the research whiteboard used to vanish). WebGL is unchanged.
+
+## v0.10: Public content cleanup
+- Public data holds only confirmed, publishable content. The unpublished research card is removed from data, routes, search and 3D links. Daily Graphics Lab and OUT OF SCALE are no longer gallery entries.
+- Unknown roles, years and tags are omitted rather than shown as placeholders. Yogijogi now carries its confirmed role, summary and links and is featured.
+- Old links to removed projects open a "Project not available" page with a way back; saved bookmarks drop ids that are no longer public.
+- Props that pointed at removed projects stay in the house as standalone props: the living-room television, the graphics workstation and shading sculpture keep their interactions, and the miniature house model now pops its rooms up when touched.
+- The Research room face is the "Face Rendering Demo", a procedural visualization that links to no project. Its stages, camera, computer and board are unchanged. Published research can attach to this room later.
+- Card and detail metadata, the 3D status line, browser titles and stage labels no longer use middle dots or dashes as separators: metadata items are spaced by CSS and the status line sets the object name in bold.
+- Local-only material (`local/`, `docs/references/`, `docs/previews/`) is ignored by Git and is never deployed.

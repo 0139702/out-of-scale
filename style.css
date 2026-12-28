@@ -353,6 +353,14 @@ select {
   color: var(--text-muted);
   margin-bottom: 11px;
 }
+/* Metadata items are separate spans; the gap replaces separator characters. */
+.meta,
+.story-meta {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 14px;
+  row-gap: 2px;
+}
 .tags {
   display: flex;
   flex-wrap: wrap;
@@ -556,6 +564,9 @@ select {
   font-weight: 400;
   color: var(--text-muted);
   margin-top: 4px;
+}
+.room-item small span + span {
+  margin-left: 14px;
 }
 .room-item:hover {
   text-decoration: underline;
