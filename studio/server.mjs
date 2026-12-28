@@ -11,7 +11,7 @@ import { dirname, extname, join, normalize, relative, resolve, sep } from 'node:
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
-import { readPublic, toWorkspace, toPublic, serialize, sha256, assertWorkspace, checkPublish, mediaRefs, diffPublic, ID_RE, prepareTechnical, technicalHtml, BLOCK_TYPES } from './lib/portfolio.mjs';
+import { readPublic, toWorkspace, toPublic, serialize, sha256, assertWorkspace, checkPublish, mediaRefs, diffPublic, ID_RE, prepareTechnical, technicalHtml, BLOCK_TYPES, DEMOS } from './lib/portfolio.mjs';
 
 const STUDIO = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(STUDIO, '..');
@@ -30,9 +30,9 @@ const MEDIA_EXT = ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif', '.mp4', '.
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.avif': 'image/avif', '.mp4': 'video/mp4', '.webm': 'video/webm', '.pdf': 'application/pdf', '.woff2': 'font/woff2', '.ico': 'image/x-icon' };
 // Public site files the preview may serve. 미리보기가 제공할 수 있는 공개 사이트 파일.
 const SITE_FILES = ['index.html', 'app.js', 'scene.js', 'style.css', 'projects.js'];
-// Public folders the preview also serves: the face renderer modules and vendored KaTeX CSS and fonts.
+// Public folders the preview also serves: the face renderer modules, KaTeX CSS and fonts, the demo script.
 // 미리보기가 함께 제공하는 공개 폴더: 얼굴 렌더러 모듈, KaTeX CSS 와 폰트.
-const SITE_DIRS = { 'face/': ['.js'], 'lib/': ['.css', '.woff2', '.txt'] };
+const SITE_DIRS = { 'face/': ['.js'], 'lib/': ['.css', '.woff2', '.txt'], 'demos/': ['.js'] };
 
 for (const d of [DRAFTS, BACKUPS, UPLOADS]) mkdirSync(d, { recursive: true });
 
@@ -356,6 +356,11 @@ async function api(req, res, url, path) {
     backup('portfolio', readText(WS_FILE));
     saveWorkspace(restored);
     return send(res, 200, { workspace: restored, revision, ...publicState(restored) });
+  }
+  if (route === 'GET /api/demos') {
+    // Demo templates and their parameters for the editor. 편집기용 데모 템플릿 목록.
+    const demos = Object.fromEntries(Object.entries(DEMOS).map(([id, d]) => [id, { label: d.label, hint: d.hint, params: d.params }]));
+    return send(res, 200, { demos });
   }
   if (route === 'POST /api/technical') {
     // Checks one technical block for the editor: only the error comes back, the preview shows the result.

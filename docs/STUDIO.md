@@ -39,6 +39,7 @@ On narrow screens (1180px or less), the Edit / Preview buttons in the top bar sw
 | Math | Formula (LaTeX), caption | A centred equation rendered by KaTeX |
 | Diagram | Mermaid source, alt text, caption | Flowcharts, sequence, class, state and other Mermaid diagrams as inline SVG in the theme colours |
 | Chart | Type (line, bar, scatter), title, axis labels, data, alt text, caption | SVG chart in the gallery's neutral palette, with a Data table underneath |
+| Demo | Template, its parameters, caption | Interactive concept demo with sliders and playback, marked "Concept demo" (v0.15) |
 
 Technical blocks (v0.14):
 - Markdown blocks also take `$inline$` and `$$display$$` math, and fenced code with a language (```` ```glsl ````) is highlighted. A `$` next to a space or followed by a digit stays a dollar sign ($5), and `\$` is always one.
@@ -46,6 +47,18 @@ Technical blocks (v0.14):
 - Diagrams: links (`click`) are refused. The colours come from the site theme, so the same diagram works in Light and Dark. A wide diagram gets a second layout for phones; if it would be too small even on desktop, the compact layout is used for both.
 - Charts: paste a table from a spreadsheet (tab separated) or type comma separated values. First row: column names. First column: x values (numbers, or labels for bars). Up to 4 series, told apart by line pattern, marker shape and fill tone rather than colour. Empty cells are gaps. Each chart has a desktop and a phone drawing.
 - KaTeX commands that need trust (`\href`, `\url`, `\includegraphics`, `\html...`) are refused and reported.
+
+Demo templates (v0.15, `lib/demos.mjs` in Studio, `demos/demos.js` on the site):
+
+| Template | Parameters | What visitors do |
+|---|---|---|
+| Smoothstep easing | Starting t (0 to 1), default speed (0.5×, 1×, 2×) | Move the time slider or press Play: a graph of the linear and Smoothstep interpolation parameter, and two cameras moving between the same start and end points with dots at equal time steps. Starts paused. Reset, speed |
+| Material alpha fade | Starting alpha (0 to 1), default fade time (0.5, 1 or 2 s) | Fade out, Fade in, Reset, an alpha slider and a fade time. A simple character shape over a patterned background, the alpha over the fade, and Renderer and Animator states (the renderer turns off when a fade out ends and on before a fade in; the animator can pause while fading) |
+
+- Both are concept demos with simple shapes. They are labelled "Concept demo" and say they are not game footage or rendering. Write in the caption what the demo explains. Keep claims to what the project actually did (see the project notes).
+- Parameters out of range are clamped, unknown ones are dropped, an unknown template blocks publishing.
+- Studio also writes a small static chart into the block, shown until the script runs, or if it fails to load.
+- The page loads `demos/demos.js` (18 KB, 6 KB gzipped) only when it has a demo. Keyboard: the sliders take arrow keys. With reduced motion the shape's idle sway is off; playback runs only when a visitor presses a button.
 
 - Each block has a stable `id`. Up, down, duplicate, delete and collapse are available, and drag reordering uses the handle.
 - Pasting an image anywhere in the editor except a text field adds a new image block.
@@ -103,7 +116,7 @@ If `projects.js` is edited by hand, Studio shows a banner. **Import edits** repl
   - External links get `target="_blank" rel="noopener noreferrer"`.
   - `javascript:` links are not created.
 - Code, math, diagrams and charts are also converted by Studio when it writes (`html` on the block, see Libraries).
-- The preview is the public site itself (`index.html`, `app.js`, `style.css`, `scene.js`, `face/`, `lib/`), served at `/site/`. Only `projects.js` is generated from the workspace with drafts included, and media is served from `studio/uploads/` first.
+- The preview is the public site itself (`index.html`, `app.js`, `style.css`, `scene.js`, `face/`, `lib/`, `demos/`), served at `/site/`. Only `projects.js` is generated from the workspace with drafts included, and media is served from `studio/uploads/` first.
 - 3D prop links to project ids are still set in `scene.js`.
 
 ## Security (local server)
@@ -115,7 +128,7 @@ If `projects.js` is edited by hand, Studio shows a banner. **Import edits** repl
   - Uploads go only to `projects/<id>` or `about`.
   - File names are reduced to lowercase letters, digits, `-`, `_` and `.`.
   - `..`, dotfiles and paths that leave the allowed folder are refused.
-  - The preview serves only the 5 public files, `assets/`, `face/*.js` and `lib/` (css, woff2, txt).
+  - The preview serves only the 5 public files, `assets/`, `face/*.js`, `demos/*.js` and `lib/` (css, woff2, txt).
 - Diagram SVG is checked before it is used: no script, foreignObject, links, images, event attributes or external references.
 - Allowed extensions: png, jpg, jpeg, webp, gif, avif, mp4, webm, pdf. svg and html are refused. Maximum 200 MB.
 - Writes are atomic (temporary file, then rename). Saving with a stale revision from another window is refused.
@@ -141,11 +154,12 @@ The root `_config.yml` excludes `studio/`, `local/`, `docs/references/`, `docs/p
 
 ## Not built yet (later steps)
 
-Interactive demos (Smoothstep, Material Alpha), layout and scoped Custom CSS, image width and alignment, YouTube and embeds, Korean content. None of these appear as working features in the UI.
+More demo templates, layout and scoped Custom CSS, image width and alignment, YouTube and embeds, Korean content. None of these appear as working features in the UI.
 
 ## Tests
 
 - `npm test`: projects.js round trip (fields and order preserved, stable serializer), draft and private field exclusion, Markdown safety (raw HTML, `javascript:` links, h1 demotion, code escaping), publish checks. v0.14 adds: highlighting (GLSL, HLSL, unknown language, escaping), Markdown math (prices stay text, errors reported), KaTeX trust commands, SVG safety checks, Mermaid labels and alt text escaped, chart parsing (tab and comma, gaps, limits), and the publish errors of technical blocks.
+- v0.15 adds demo tests: parameter clamping and defaults, compact fallback, unknown template error. Browser tests (on a copy of the repository): the demo editor (template, parameters, preview update, clamping), and on the public page both demos (slider values, Play, speed, Reset, keyboard, fades and renderer and animator states, reduced motion, return visit, Light, Dark, 390 px, script failure fallback).
 - Browser test of the technical blocks (v0.14, a copy of the repository so the real workspace is untouched): editors and inline errors for math, diagram and chart; publish blocked by an error; preview in Light, Dark, desktop and 390 px; the public page loads KaTeX CSS only on a page with math.
 - Browser test (Chrome DevTools Protocol, v0.12):
   - create a new project, refuse a duplicate address, add Markdown, Code, Image (upload) and Text blocks, autosave

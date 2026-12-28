@@ -72,5 +72,14 @@ const w4 = toWorkspace(original, '');
 w4.projects[0].content = [{ id: 'm', type: 'math', tex: '\\frac{' }, { id: 'c', type: 'chart', chart: 'line', data: 'x,y\n1,2', alt: '' }, { id: 'k', type: 'markdown', md: '$\\frac{$ x' }];
 const r4 = checkPublish(w4, { mediaExists: () => true });
 assert.ok(r4.errors.some(e => e.includes('Math:')) && r4.errors.filter(e => e.includes('Math')).length === 2 && r4.warnings.some(w => w.includes('chart has no alt')), 'publish: math errors block, missing chart alt warns');
+// Demo blocks. 데모 블록.
+const demo = publicProject({ id: 'd', title: 'D', content: [{ id: 'x', type: 'demo', demo: 'smoothstep', params: { t: 7, speed: 1.6, extra: 1 }, caption: '' }] }).content[0];
+assert.deepEqual(Object.keys(demo), ['type', 'demo', 'params', 'html'], 'demo field order, empty caption dropped');
+assert.deepEqual(demo.params, { t: 1, speed: 2 }, 'params clamped, snapped to a choice, unknown keys dropped');
+assert.ok(demo.html.startsWith('<div class="demo-static"><svg') && !demo.html.includes('<details') && !demo.html.includes('tech-wide'), 'fallback is one compact chart');
+assert.deepEqual(publicProject({ id: 'd', title: 'D', content: [{ id: 'x', type: 'demo', demo: 'material-alpha', params: { alpha: '' } }] }).content[0].params, { alpha: 1, duration: 1 }, 'empty param falls back to the default');
+const w5 = toWorkspace(original, '');
+w5.projects[0].content = [{ id: 'q', type: 'demo', demo: 'nope', params: {} }];
+assert.ok(checkPublish(w5, { mediaExists: () => true }).errors.some(e => e.includes('unknown template')), 'unknown demo template blocks publishing');
 console.log('roundtrip: ALL PASS');
 if (process.argv.includes('--diff')) process.stdout.write(text);

@@ -12,8 +12,9 @@ const BLOCKS = {
   math: { label: 'Math', hint: 'A formula in LaTeX, rendered with KaTeX' },
   diagram: { label: 'Diagram', hint: 'Flowcharts and other diagrams written in Mermaid' },
   chart: { label: 'Chart', hint: 'Line, bar or scatter chart from a table of numbers' },
+  demo: { label: 'Demo', hint: 'Interactive concept demo with sliders and playback' },
 };
-const TECHNICAL = ['math', 'diagram', 'chart'];
+const TECHNICAL = ['math', 'diagram', 'chart', 'demo'];
 const LANGS = ['csharp', 'cpp', 'c', 'glsl', 'hlsl', 'javascript', 'typescript', 'python', 'java', 'kotlin', 'json', 'bash', 'powershell', 'html', 'css', 'yaml', 'markdown', 'text'];
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -53,6 +54,7 @@ const S = {
   media: null,
   backups: null,
   checks: new Map(), // block id -> { key, error } from /api/technical
+  demos: {}, // demo templates from /api/demos
 };
 const save = { dirty: false, saving: false, again: false, timer: 0, savedAt: null, error: null, changes: 0 };
 const history = { undo: [], redo: [], lastTyping: 0 };
@@ -325,6 +327,7 @@ function insertPoint(i) {
 }
 
 function blockSummary(b) {
+  if (b.type === 'demo') return S.demos[b.demo]?.label || b.demo || '';
   const t = b.heading || b.text || b.md || b.title || b.alt || b.caption || b.filename || b.code || b.tex || b.source || b.data || b.src || '';
   return String(t).replace(/\s+/g, ' ').slice(0, 70);
 }
@@ -358,7 +361,20 @@ function blockEditor(b, i) {
     body = field('Mermaid source', `<textarea class="mono" ${k} data-k="source" rows="6" spellcheck="false" placeholder="flowchart LR&#10;  A[Mesh] --> B[Shading]">${esc(b.source)}</textarea>`, 'Flowchart, sequence, class, state and other Mermaid diagrams. Colours follow the site theme. Links (click) are not supported.') + checkLine(b) + field('Alt text', inp('alt', b.alt), 'What the diagram shows, for screen readers.') + field('Caption', inp('caption', b.caption));
   else if (b.type === 'chart')
     body = `<div class="grid2">${field('Chart type', `<select ${k} data-k="chart">${['line', 'bar', 'scatter'].map(c => `<option value="${c}" ${b.chart === c ? 'selected' : ''}>${c[0].toUpperCase() + c.slice(1)}</option>`).join('')}</select>`)}${field('Title', inp('title', b.title))}</div><div class="grid2">${field('X axis label', inp('xLabel', b.xLabel))}${field('Y axis label', inp('yLabel', b.yLabel))}</div>${field('Data', `<textarea class="mono" ${k} data-k="data" rows="6" spellcheck="false" placeholder="frame,LOD0,LOD2&#10;1,4.1,1.2&#10;2,4.3,1.1">${esc(b.data)}</textarea>`, 'First row: column names. First column: x values (numbers or labels). Up to 4 more columns, one per series. Comma or tab separated, so you can paste from a spreadsheet. Leave a cell empty for a gap.')}${checkLine(b)}${field('Alt text', inp('alt', b.alt), 'The main point of the chart, for screen readers. The numbers are also listed under the chart.')}${field('Caption', inp('caption', b.caption))}`;
-  else body = `<p class="req">Unsupported block type "${esc(b.type)}". It is kept as is.</p>`;
+  else if (b.type === 'demo') {
+    const def = S.demos[b.demo];
+    const params = Object.entries(def?.params || {})
+      .map(([key, p]) => {
+        const v = b.params?.[key] ?? p.default;
+        const input =
+          p.kind === 'choice'
+            ? `<select ${k} data-param="${key}">${p.choices.map(c => `<option value="${c}" ${Number(v) === c ? 'selected' : ''}>${c}</option>`).join('')}</select>`
+            : `<input type="number" ${k} data-param="${key}" value="${esc(v)}" min="${p.min}" max="${p.max}" step="${p.step}">`;
+        return field(esc(p.label), input, esc(p.hint || ''));
+      })
+      .join('');
+    body = `${field('Template', `<select ${k} data-k="demo">${Object.entries(S.demos).map(([id, d]) => `<option value="${id}" ${b.demo === id ? 'selected' : ''}>${esc(d.label)}</option>`).join('')}</select>`, esc(def?.hint || ''))}<div class="grid2">${params}</div>${checkLine(b)}${field('Caption', inp('caption', b.caption), 'Say what the demo explains. It is a concept demo with simple shapes, not game footage or a measurement; the demo itself shows a Concept demo label.')}`;
+  } else body = `<p class="req">Unsupported block type "${esc(b.type)}". It is kept as is.</p>`;
   return `<div class="block" data-id="${b.id}">
     <div class="block-head">
       <span class="handle" draggable="true" title="Drag to reorder" aria-hidden="true">⋮⋮</span>
@@ -543,7 +559,10 @@ function onInput(e) {
     change(() => setField(p, el.dataset.f, el), { typing: !structural, render: false });
   else if (el.dataset.block && p) {
     const b = p.content.find(x => x.id === el.dataset.block);
-    change(() => (b[el.dataset.k] = el.value), { typing: !structural, render: structural });
+    if (el.dataset.param) change(() => (b.params = { ...b.params, [el.dataset.param]: el.value === '' ? '' : Number(el.value) }), { typing: !structural, render: false });
+    // A new template starts from its own defaults. 템플릿을 바꾸면 기본값부터.
+    else if (el.dataset.k === 'demo') change(() => ((b.demo = el.value), (b.params = {})), { render: true });
+    else change(() => (b[el.dataset.k] = el.value), { typing: !structural, render: structural });
     if (TECHNICAL.includes(b.type)) queueCheck(b, 450);
   } else if (el.dataset.link && p) change(() => (p.links[+el.dataset.link][el.dataset.k] = el.value), { typing: true, render: false });
   else if (el.dataset.a) change(() => (S.ws.profile[el.dataset.a] = el.value), { typing: true, render: false });
@@ -580,13 +599,13 @@ function moveBlock(id, toIndex) {
 }
 function newBlock(type) {
   const base = { id: uid(), type };
-  return { ...base, ...{ text: { heading: '', text: '' }, markdown: { md: '' }, image: { src: '', alt: '', caption: '' }, video: { src: '', poster: '', caption: '' }, code: { language: '', filename: '', code: '', caption: '' }, math: { tex: '', caption: '' }, diagram: { source: '', alt: '', caption: '' }, chart: { chart: 'line', title: '', xLabel: '', yLabel: '', data: '', alt: '', caption: '' } }[type] };
+  return { ...base, ...{ text: { heading: '', text: '' }, markdown: { md: '' }, image: { src: '', alt: '', caption: '' }, video: { src: '', poster: '', caption: '' }, code: { language: '', filename: '', code: '', caption: '' }, math: { tex: '', caption: '' }, diagram: { source: '', alt: '', caption: '' }, chart: { chart: 'line', title: '', xLabel: '', yLabel: '', data: '', alt: '', caption: '' }, demo: { demo: 'smoothstep', params: {}, caption: '' } }[type] };
 }
 
 /* ── Technical block checks · 기술 블록 검사 ──────────────────────────────────────────────────────
    The server renders the block the way the export will and reports only the error. The result itself
    is seen in the preview (the real public page). 서버가 내보내기와 같은 방식으로 검사하고 오류만 알려 준다. */
-const checkKey = b => JSON.stringify([b.type, b.tex, b.source, b.chart, b.data, b.xLabel, b.yLabel]);
+const checkKey = b => JSON.stringify([b.type, b.tex, b.source, b.chart, b.data, b.xLabel, b.yLabel, b.demo]);
 function checkLine(b) {
   const c = S.checks.get(b.id);
   if (!c || c.key !== checkKey(b)) queueCheck(b);
@@ -994,8 +1013,8 @@ window.addEventListener('drop', e => e.dataTransfer.files.length && !e.target.cl
 /* ── Start · 시작 ──────────────────────────────────────────────────────────────────────────── */
 (async () => {
   try {
-    const r = await api('GET', '/api/workspace');
-    Object.assign(S, { ws: r.workspace, rev: r.revision, publicChanged: r.publicChanged });
+    const [r, d] = await Promise.all([api('GET', '/api/workspace'), api('GET', '/api/demos')]);
+    Object.assign(S, { ws: r.workspace, rev: r.revision, publicChanged: r.publicChanged, demos: d.demos });
     S.current = ordered()[0]?.id || null;
     document.body.dataset.narrow = S.narrow;
     renderAll();

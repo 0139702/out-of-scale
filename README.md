@@ -24,6 +24,7 @@ A lightweight portfolio for Sun Cho. The existing Gallery and image-led project 
 - `assets/models/eliane/`: LOD0, LOD1, LOD2 and Papercraft GLB files, the landmark and marker table and `CREDITS.txt`.
 - `style.css`: existing gallery style plus full-viewport 3D layer.
 - `index.html`: entry point.
+- `demos/demos.js`: interactive concept demos (Smoothstep easing, material alpha fade), loaded only by project pages that contain a demo block.
 - `lib/katex/`: KaTeX stylesheet and woff2 fonts (MIT), loaded only by project pages that contain math. Copied from Studio's pinned KaTeX by `npm run vendor`.
 - `studio/`: Portfolio Studio, the local editor that writes `projects.js` and `assets/` (see `docs/STUDIO.md`). Not deployed: `_config.yml` excludes it from the Pages build.
 
@@ -149,3 +150,9 @@ Replace the refined procedural props with Blender assets, develop retro material
 - Code tokens, diagrams and charts use only the site's theme colours, so they follow Light, Dark and System. Chart series differ by line pattern, marker and fill tone, and each chart has a data table. Wide diagrams and all charts have a separate phone layout.
 - Errors (a broken formula, a Mermaid syntax error, a non-number in chart data) show under the field while typing and block publishing. Diagram links and KaTeX commands that need trust are refused.
 - The Studio preview now also serves `face/` and `lib/`, so the Research room bust and math render in the preview.
+
+## v0.15: Interactive demos
+- A Demo block in Studio with two templates. Smoothstep easing: the linear and Smoothstep interpolation parameter over normalized time, with a time slider, Play and Pause, Reset and speed, and two cameras moving between the same start and end points. Material alpha fade: a simple character shape fades by its material alpha, with Fade out, Fade in, Reset, an alpha slider and fade time, the alpha over the fade, and the renderer and animator states.
+- Both are labelled Concept demo: simple shapes that explain the technique, not game footage, rendering or measurements.
+- `demos/demos.js` loads only on pages with a demo (6 KB gzipped). Until it runs, or if it fails, the block shows a static chart written by Studio. Theme colours only, keyboard sliders, no idle motion with reduced motion, separate layout widths on phones.
+- The demos are not placed on any project yet: add them to Speakat in Studio when ready.

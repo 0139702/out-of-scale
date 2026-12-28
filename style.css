@@ -1099,6 +1099,139 @@ svg.chart {
     monospace;
   white-space: pre-wrap;
 }
+
+/* ── Interactive demos · 인터랙티브 데모 ────────────────────────────────────────────────────────────
+   demos/demos.js draws these with theme tokens only. Concept demos, labelled as such in their header. */
+.demo-root {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.demo-static svg {
+  max-width: 480px;
+  margin: 0 auto;
+}
+.demo-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.demo-head p {
+  margin: 0;
+}
+.demo-title {
+  font-weight: 600;
+  font-size: 15px;
+}
+.demo-badge {
+  font-size: 12px;
+  color: var(--tag-text);
+  background: var(--tag-bg);
+  border-radius: 999px;
+  padding: 2px 10px;
+  white-space: nowrap;
+}
+.demo-plot,
+.demo-track,
+.demo-stage {
+  width: 100%;
+}
+.demo-stage svg.chart {
+  border-radius: 8px;
+}
+.demo-cursor {
+  stroke: var(--text-muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.demo-step {
+  fill: var(--text-muted);
+}
+.demo-camera {
+  fill: var(--bg-card);
+  stroke: var(--text);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.demo-figure {
+  fill: var(--text);
+}
+.demo-ghost rect {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.demo-bg-a {
+  fill: var(--bg-card);
+}
+.demo-bg-b {
+  fill: var(--tag-bg);
+}
+.demo-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.demo-controls .plain-btn {
+  cursor: pointer;
+  color: var(--text);
+}
+.demo-controls .plain-btn[aria-pressed='true'] {
+  border-color: var(--text);
+}
+.demo-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.demo-field select {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+.demo-range {
+  flex: 1 1 240px;
+}
+.demo-range input {
+  flex: 1;
+  min-width: 120px;
+  accent-color: var(--text);
+}
+.demo-check input {
+  accent-color: var(--text);
+}
+.demo-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  margin: 0;
+  font-size: 14px;
+}
+.demo-values div {
+  display: flex;
+  gap: 8px;
+}
+.demo-values dt {
+  color: var(--text-muted);
+}
+.demo-values dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.demo-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
 .story-links {
   margin: 28px 0;
 }

@@ -224,7 +224,29 @@
       return `<figure class="story-figure story-diagram">${b.html}${caption(b)}</figure>`;
     if (b.type === 'chart' && b.html)
       return `<figure class="story-figure story-chart">${b.html}${caption(b)}</figure>`;
+    // Interactive demo: Studio's static chart until demos/demos.js replaces it. 데모: 스크립트가 바꿀 때까지 정적 그래프.
+    if (b.type === 'demo' && b.demo)
+      return `<figure class="story-figure story-demo"><div class="demo-root" data-demo="${esc(b.demo)}" data-params="${esc(JSON.stringify(b.params || {}))}">${b.html || ''}</div>${caption(b)}</figure>`;
     return '';
+  }
+  // demos/demos.js loads once, and only on a page with a demo. 데모가 있는 페이지에서만 한 번 불러온다.
+  let demoScript = null;
+  function loadDemos() {
+    const roots = main.querySelectorAll('.demo-root');
+    if (!roots.length) return;
+    demoScript ||= new Promise((ok, no) =>
+      document.head.append(
+        Object.assign(document.createElement('script'), {
+          src: 'demos/demos.js',
+          onload: ok,
+          onerror: no,
+        }),
+      ),
+    );
+    demoScript.then(
+      () => roots.forEach(el => el.isConnected && window.OOSDemos?.mount(el)),
+      () => (demoScript = null), // keep the static charts, try again on the next page
+    );
   }
   const caption = b => (b.caption ? `<figcaption>${esc(b.caption)}</figcaption>` : '');
   // KaTeX's stylesheet and fonts load only on pages that contain math. Until it arrives the formulas
@@ -250,6 +272,7 @@
     ];
     main.innerHTML = `<article class="story"><a class="back" href="#/">← Back to ${state.mode === 'gallery' ? 'gallery' : 'interactive view'}</a><header class="story-header"><div><h1>${esc(p.title)}</h1>${p.subtitle ? `<p class="story-subtitle">${esc(p.subtitle)}</p>` : ''}<p class="story-summary">${esc(p.summary)}</p><p class="story-meta">${metaItems(p.category, p.projectType, p.year, p.teamSize, p.duration)}</p>${tags(p)}</div><button class="plain-btn" data-save="${p.id}" aria-pressed="${saved.has(p.id)}">${icon('bookmark')} ${saved.has(p.id) ? 'Saved' : 'Save project'}</button></header><div class="story-content">${blocks.map(storyBlock).join('')}</div>${p.links.length ? `<div class="story-links">${p.links.map(l => `<a class="plain-btn" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)} ↗</a>`).join(' ')}</div>` : ''}<a class="back story-end" href="#/">← Back to projects</a></article>`;
     loadMathStyles();
+    loadDemos();
   }
 
   /* ── Routing · 라우팅 ──────────────────────────────────────────────────────────────────────────

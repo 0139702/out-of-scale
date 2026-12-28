@@ -4,10 +4,12 @@ import vm from 'node:vm';
 import { createHash, randomBytes } from 'node:crypto';
 import MarkdownIt from 'markdown-it';
 import { highlight, grammar, mathPlugin, renderMath, renderChart, diagramHtml, warmDiagrams } from './technical.mjs';
+import { DEMOS, demoParams, demoHtml } from './demos.mjs';
+export { DEMOS };
 
 export const SCHEMA_VERSION = 1;
 export const PUBLICATION = ['draft', 'published', 'archived'];
-export const BLOCK_TYPES = ['text', 'markdown', 'image', 'video', 'code', 'math', 'diagram', 'chart'];
+export const BLOCK_TYPES = ['text', 'markdown', 'image', 'video', 'code', 'math', 'diagram', 'chart', 'demo'];
 export const ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
 export const sha256 = text => createHash('sha256').update(text).digest('hex');
@@ -53,6 +55,7 @@ const BLOCK_ORDER = {
   math: ['type', 'tex', 'html', 'caption'],
   diagram: ['type', 'source', 'alt', 'html', 'caption'],
   chart: ['type', 'chart', 'title', 'xLabel', 'yLabel', 'data', 'alt', 'html', 'caption'],
+  demo: ['type', 'demo', 'params', 'html', 'caption'],
 };
 const BLOCK_OPTIONAL = ['heading', 'caption', 'poster', 'filename', 'language', 'ratio', 'title', 'xLabel', 'yLabel'];
 const PROFILE_ORDER = ['name', 'headline', 'bio', 'education', 'interests', 'research', 'researchNote', 'learning', 'github', 'linkedin', 'email', 'resume'];
@@ -121,6 +124,7 @@ export function technicalHtml(b) {
   }
   if (b.type === 'diagram') return diagramHtml(b);
   if (b.type === 'chart') return renderChart(b);
+  if (b.type === 'demo') return demoHtml(b);
   return { html: '' };
 }
 
@@ -128,7 +132,8 @@ export function publicBlock(b) {
   const { id, ...rest } = b;
   const out = { ...rest };
   if (out.type === 'markdown') out.html = renderMarkdown(out.md);
-  if (['code', 'math', 'diagram', 'chart'].includes(out.type)) out.html = technicalHtml(out).html;
+  if (out.type === 'demo') out.params = demoParams(out.demo, out.params);
+  if (['code', 'math', 'diagram', 'chart', 'demo'].includes(out.type)) out.html = technicalHtml(out).html;
   dropEmpty(out, BLOCK_OPTIONAL);
   return ordered(out, BLOCK_ORDER[out.type] || ['type']);
 }
@@ -251,9 +256,9 @@ export function serialize(pub) {
     "   { type: 'image', src, alt, ratio, caption }   { type: 'video', src, poster, caption }",
     "   { type: 'text', heading, text }   { type: 'markdown', md, html }   { type: 'code', language, filename, code, html, caption }",
     "   { type: 'math', tex, html, caption }   { type: 'diagram', source, alt, html, caption }",
-    "   { type: 'chart', chart, title, xLabel, yLabel, data, alt, html, caption }",
+    "   { type: 'chart', chart, title, xLabel, yLabel, data, alt, html, caption }   { type: 'demo', demo, params, html, caption }",
     '   Portfolio Studio writes every `html` (markdown-it, highlight.js, KaTeX, Mermaid, its own chart SVG),',
-    '   so the site needs no parser. Math pages load lib/katex/katex.min.css on demand.',
+    '   so the site needs no parser. Math pages load lib/katex/katex.min.css on demand, demo pages demos/demos.js.',
     '   프로젝트마다 블록 순서를 `content` 로 둘 수 있다. 없으면 커버와 body 를 쓴다. */',
     '',
   ].join('\n');
@@ -303,10 +308,10 @@ export function checkPublish(ws, { mediaExists, sceneSource = '' }) {
       if (b.type === 'image' && b.src && !String(b.alt || '').trim()) warnings.push(`${where(p)}: an image has no alt text.`);
       for (const s of [b.src, b.poster]) if (s && !mediaExists(s)) errors.push(`${where(p)}: file not found: ${s}`);
       if (b.type === 'markdown') for (const e of markdownErrors(b.md)) errors.push(`${where(p)}: ${e}`);
-      if (['math', 'diagram', 'chart'].includes(b.type)) {
+      if (['math', 'diagram', 'chart', 'demo'].includes(b.type)) {
         const r = technicalHtml(b);
         if (r.error) errors.push(`${where(p)}: ${r.error.split('\n')[0]}`);
-        if (b.type !== 'math' && !String(b.alt || '').trim()) warnings.push(`${where(p)}: a ${b.type} has no alt text.`);
+        if (b.type === 'diagram' || b.type === 'chart') if (!String(b.alt || '').trim()) warnings.push(`${where(p)}: a ${b.type} has no alt text.`);
       }
       texts.push(b.heading, b.text, b.md, b.caption, b.title);
     }
