@@ -779,21 +779,6 @@ footer a:hover {
   width: 100%;
   height: auto;
 }
-.story-placeholder {
-  background: var(--img-bg);
-  display: grid;
-  place-content: center;
-  text-align: center;
-  gap: 8px;
-  color: var(--img-text);
-  font-size: 13px;
-}
-.story-placeholder svg {
-  margin: auto;
-  width: 24px;
-  height: 24px;
-  opacity: 0.65;
-}
 .story-image figcaption {
   color: var(--text-muted);
   font-size: 13px;

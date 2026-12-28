@@ -499,6 +499,145 @@ window.PORTFOLIO = {
         },
       ],
     },
+    {
+      id: 'amoka',
+      priority: 40,
+      projectType: 'Team',
+      individualRole: 'Game UI Designer',
+      contributions: [],
+      title: 'AMOKA',
+      category: 'Design',
+      room: 'studio',
+      featured: true,
+      year: '2024',
+      teamSize: 'Team of 10',
+      duration: '2024 to summer 2025',
+      tags: ['Metroidvania', 'Game UI', 'Visual Design'],
+      tech: ['Unity'],
+      image: 'assets/projects/amoka/title-screen.webp',
+      imageAlt: 'AMOKA title screen with the brush lettering logo over a painted temple scene',
+      summary:
+        'A Buddhist-themed Metroidvania for PC made in Unity by the S.GAM club, where I designed the game interface and the logo.',
+      body: 'A Buddhist-themed Metroidvania for PC made in Unity by a team in the S.GAM club. I designed the game interface and the logo.',
+      links: [{ label: 'Figma', url: 'https://www.figma.com/deck/6swhgDoD48B26d3Y0rpzU6' }],
+      content: [
+        {
+          type: 'image',
+          src: 'assets/projects/amoka/title-screen.webp',
+          alt: 'AMOKA title screen with the logo and the New game, Load and Settings menu over a painted temple scene',
+          caption:
+            'Title screen. I made the logo by setting the title in an existing typeface and placing a lotus in the O.',
+        },
+        {
+          type: 'text',
+          heading: 'Overview',
+          text: 'AMOKA is a **Metroidvania for PC**. The genre takes its name from Metroid and Castlevania and describes action games where the player explores a large map full of connected paths. AMOKA has a Buddhist theme and was made in Unity by a team of ten in the S.GAM club: five developers, four artists and one designer. As the designer, I worked on the **game interface and the logo**.',
+        },
+        {
+          type: 'text',
+          heading: 'World and Story',
+          text: 'The title comes from a Buddhist mantra, where amoka is read as **oneself**. After a nuclear war turns most living things into monsters, the player sets out to rescue a younger sibling taken by a cult, and the story ends in one of three endings.\n\nThe mood board set three keywords, **splendor, fear and the presence of salvation**, and aimed to turn them into horror. It drew on Korean Buddhist paintings and statues and on games such as Ib, Nine Sols and The Rewinder. Two figures from Buddhism anchor the story: Maheshvara, the ruler of the three realms of rebirth, and Avalokiteshvara, the bodhisattva who saves living beings from suffering.',
+        },
+        {
+          type: 'image',
+          src: 'assets/projects/amoka/title-meaning.webp',
+          alt: 'Planning slide on the Buddhist mantra behind the title',
+        },
+        {
+          type: 'image',
+          src: 'assets/projects/amoka/prologue.webp',
+          alt: 'Planning slide with the prologue keywords and story',
+        },
+        {
+          type: 'image',
+          src: 'assets/projects/amoka/main-story.webp',
+          alt: 'Planning slide with the main story next to an engraving of a heart',
+        },
+        {
+          type: 'image',
+          src: 'assets/projects/amoka/endings.webp',
+          alt: 'Planning slide with the bad, happy and normal endings',
+          caption: 'Slides I made to introduce the game. I was not the lead on the game design.',
+        },
+        {
+          type: 'text',
+          heading: 'Controls',
+          text: 'The controls screen maps **every action onto the keyboard**: the arrow keys to move, Space to jump, F to attack, Shift to dash, I for the inventory and F2 to save.',
+        },
+        {
+          type: 'image',
+          src: 'assets/projects/amoka/controls.webp',
+          alt: 'Keyboard controls screen with the used keys highlighted and labelled',
+        },
+        {
+          type: 'text',
+          heading: 'HUD',
+          text: 'The HUD **keeps to the top corners**. A circular emblem sits next to a health bar and five bead slots, and the coin count is on the right.',
+        },
+        {
+          type: 'image',
+          src: 'assets/projects/amoka/hud.webp',
+          alt: 'HUD with an emblem, a health bar, five bead slots and a coin counter',
+        },
+        {
+          type: 'image',
+          src: 'assets/projects/amoka/hud-emblems.webp',
+          alt: 'Twenty circular emblem variants with traditional motifs, each with a bar and a counter',
+          caption: 'Emblem variants for the HUD.',
+        },
+        {
+          type: 'text',
+          heading: 'Menus',
+          text: 'The game menu has five tabs, Inventory, Map, Rosary, Quests and Skills, and Q and E switch between them. **Each tab keeps the same frame**, so the player only learns one layout.',
+        },
+        {
+          type: 'image',
+          src: 'assets/projects/amoka/menu-inventory.webp',
+          alt: 'Inventory tab with relic and item slots and a detail panel',
+        },
+        {
+          type: 'image',
+          src: 'assets/projects/amoka/menu-rosary.webp',
+          alt: 'Rosary tab with beads placed on a ring and a bead list',
+        },
+        {
+          type: 'image',
+          src: 'assets/projects/amoka/menu-map.webp',
+          alt: 'Map tab with the level outline drawn in red lines',
+        },
+        {
+          type: 'image',
+          src: 'assets/projects/amoka/menu-quest.webp',
+          alt: 'Quest tab with quests in progress and completed',
+        },
+        {
+          type: 'image',
+          src: 'assets/projects/amoka/menu-skill.webp',
+          alt: 'Skill tab with skill icons and a detail panel for the double jump',
+        },
+        {
+          type: 'text',
+          heading: 'Shop and Saves',
+          text: 'The shop lists items with their prices next to a detail panel, and buying opens a **small confirmation**. The save screen arranges the save slots **on a ring**.',
+        },
+        {
+          type: 'image',
+          src: 'assets/projects/amoka/shop.webp',
+          alt: 'Shop screen with an item list, prices and a detail panel',
+        },
+        {
+          type: 'image',
+          src: 'assets/projects/amoka/purchase.webp',
+          alt: 'Purchase confirmation with the item name, the price and Buy and Close buttons',
+        },
+        {
+          type: 'image',
+          src: 'assets/projects/amoka/save.webp',
+          alt: 'Save screen with save slots arranged on a ring, each with a place name, play time and date',
+          caption: 'Interface mockups. Item names and descriptions are placeholder text.',
+        },
+      ],
+    },
   ],
 };
 

@@ -205,8 +205,11 @@
       )
       .join('');
   function storyBlock(b) {
+    // An image block without a file is skipped until one is added. 파일 없는 이미지 블록은 숨긴다.
     if (b.type === 'image')
-      return `<figure class="story-image">${b.src ? `<img src="${esc(b.src)}" alt="${esc(b.alt || '')}" loading="lazy">` : `<div class="story-placeholder" style="aspect-ratio:${b.ratio === 'wide' ? '16/7' : '16/9'}">${icon('image')}<span>Project image not added</span></div>`}${b.caption ? `<figcaption>${esc(b.caption)}</figcaption>` : ''}</figure>`;
+      return b.src
+        ? `<figure class="story-image"><img src="${esc(b.src)}" alt="${esc(b.alt || '')}" loading="lazy">${b.caption ? `<figcaption>${esc(b.caption)}</figcaption>` : ''}</figure>`
+        : '';
     if (b.type === 'text')
       return `<section class="story-text">${b.heading ? `<h2>${esc(b.heading)}</h2>` : ''}${String(
         b.text || '',

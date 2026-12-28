@@ -171,3 +171,4 @@ Replace the refined procedural props with Blender assets, develop retro material
 - Text blocks support **key phrases** in a medium weight and `code names`. Diagram labels support `code names` and line breaks with <br>.
 - On the detail page the back link stays under the header while scrolling, and Save project keeps its label: a saved project shows a filled bookmark.
 - About is reordered: greeting, introduction, an Interests line, contact links (Email, GitHub, LinkedIn), Education with periods, Research experience, then Skills, Publications and Awards, each after a divider, and the CV. Education is a list of Draft or Published items in Studio. Currently learning is no longer shown. Email may list several addresses separated by commas; each becomes its own link. An award can carry an announcement link.
+- An image block without a file is no longer drawn as a placeholder frame on the site; it stays in Studio until an image is added. AMOKA is published.

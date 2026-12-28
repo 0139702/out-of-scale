@@ -365,7 +365,7 @@ export function checkPublish(ws, { mediaExists, sceneSource = '' }) {
     for (const b of p.content || []) {
       if (!BLOCK_TYPES.includes(b.type)) errors.push(`${where(p)}: unsupported block type "${b.type}".`);
       if (b.type === 'image' && b.src && !String(b.alt || '').trim()) warnings.push(`${where(p)}: an image has no alt text.`);
-      if (b.type === 'image' && !b.src) warnings.push(`${where(p)}: an image block has no file yet, so the page shows an empty image frame.`);
+      if (b.type === 'image' && !b.src) warnings.push(`${where(p)}: an image block has no file yet, so it is not shown.`);
       if (b.type === 'video' && !b.src) warnings.push(`${where(p)}: a video block has no file yet, so it is not shown.`);
       if (b.type === 'text' && !String(b.text || '').trim()) warnings.push(`${where(p)}: the text block "${b.heading || 'Untitled'}" is empty.`);
       for (const s of [b.src, b.poster]) if (s && !mediaExists(s)) errors.push(`${where(p)}: file not found: ${s}`);
