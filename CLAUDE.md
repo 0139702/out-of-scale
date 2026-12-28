@@ -24,7 +24,7 @@
 
 ## 2-1. 공개 콘텐츠와 문서 관리
 
-- 미공개 연구(주제, 방법, 데이터, 결과)는 공개 데이터, 공개 문서, 공개 저장소, 배포 사이트 어디에도 넣지 않는다. CSS나 플래그로 숨기는 것으로 대신하지 않는다. 논문 등이 공개된 연구만 Research 카테고리에 추가한다.
+- 미공개 연구(주제, 방법, 데이터, 결과)는 공개 데이터, 공개 문서, 공개 저장소, 배포 사이트 어디에도 넣지 않는다. CSS나 플래그로 숨기는 것으로 대신하지 않는다. 논문 등이 공개된 연구만 Research 카테고리에 추가한다. 관심 분야 이름(예: Facial Retargeting, Speech-driven Animation)은 사용자 승인에 따라 About과 Research 안내 문구에 쓸 수 있다(2026-12-28). 연구 제목, 방법, 데이터, 결과는 여전히 제외.
 - 확인되지 않은 역할, 연도, 인원, 기술 태그는 쓰지 않고 필드를 생략한다. "to confirm" 같은 임시 문구를 공개 화면에 남기지 않는다.
 - 공개 문서: `README.md`, `CLAUDE.md`, `DESIGN.md`, `docs/*.md`(Git 추적, 공개 저장소에 올라감).
 - 로컬 문서: `local/docs/`(예: `PORTFOLIO_CONTENT.md`, `PORTFOLIO_EDITOR.md`). 로컬 레퍼런스: `docs/references/`, `docs/previews/`. 모두 `.gitignore`로 추적과 배포에서 제외한다. 앞으로 만들 Portfolio Studio의 초안과 업로드(`studio/drafts/`, `studio/uploads/`)도 같다.

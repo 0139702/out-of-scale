@@ -22,6 +22,10 @@ window.PORTFOLIO = {
     // About sections. General wording only: no unpublished research titles, data or results.
     interests: 'Computer Graphics, Character Animation and Facial Retargeting.',
     research: 'Undergraduate research in computer graphics since December 2025.',
+    // Shown in Gallery when the Research filter has no published projects yet. Interest areas only.
+    // 공개된 연구 프로젝트가 없을 때 Research 필터에 보이는 문구. 관심 분야만 적는다.
+    researchNote:
+      "I'm interested in Computer Graphics and Deep Learning, especially Facial Retargeting and Speech-driven Animation. I study and research this field through a series of experiments. Research projects and papers will be added here once they are published. Thanks for visiting.",
     learning: [
       {
         title: 'Daily Graphics Lab',

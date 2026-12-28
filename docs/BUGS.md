@@ -44,9 +44,27 @@ html:has(body[data-view=house]){background:#dbd9d1}            /* + Dark: #13151
 | P1 | 실제 GPU 렌더링 | v0.9: 로컬 Windows Chrome 159 + Intel UHD Graphics 770 (ANGLE Direct3D 11) WebGL 경로에서 6방·손·조명·텍스처·CRT 효과 정상 확인. Edge, 외장 GPU, 모바일 GPU 미검증 |
 | P1 | 터치/드래그 충돌 | v0.9: pointerup/cancel에서 pointer capture 해제. 마우스 drag/키보드 이동 자동 확인. 실제 터치·핀치 미검증 |
 | P1 | 모바일 UI 오버랩 | v0.9: 360–440px에서 상태 문구와 All projects/Saved가 겹치던 문제(v0.8부터 존재) 수정. 360/390/414/480/600/720px 겹침 없음 자동 확인. 실기기 터치 미검증 |
-| P1 | 현재 모드 중복 클릭 | 불필요한 dispose/mount 여부 확인, 상태 보존 |
+| P1 | 현재 모드 중복 클릭 | 해결 (v0.11.1): 이미 보고 있는 모드 버튼을 누르면 아무 일도 하지 않음. 3D 장면 재생성(mount 2회)과 갤러리 재렌더링이 없어지고 방 선택, 검색어, 포커스가 유지됨 |
 | P2 | room 데이터 중복 | 실제 6방과 2D fallback 분류를 일치 |
 | P2 | 콘텐츠 초안 | 메타 중복, 미확인 역할, 실제 이미지/CV/연락처 수정 |
 | P2 | 새로고침 상태 | 테마/북마크 지속 및 세션 조작 초기화 의도 확인 |
+
+## v0.11.1 회귀 점검 (2026-12-28, 로컬 Windows 10 Chrome, Chrome DevTools Protocol 자동 검증)
+
+v0.10/v0.11 콘텐츠 변경 이후 기존 디자인과 인터랙션 전체를 다시 확인했다. 모두 통과, 콘솔 오류 없음.
+
+| 영역 | 확인 내용 |
+|---|---|
+| Gallery | 5개 카드, Gallery 왼쪽/기본, 카테고리별 개수, 검색과 결과 없음 문구, 정렬 3종, 저장(새로고침 후 유지, Saved 필터, 해제), 저장 후 포커스 유지 |
+| 상단바/모드 버튼 | sticky, 반투명 + blur(14px), `--z-mode`(110) > `--z-header`(100), 스크롤 중 위치 고정, About/상세에서 숨김 |
+| 상세/About | 5개 상세 직접 접속, 제목 `X \| Sun Cho`, 외부 링크 `_blank noopener noreferrer`, 구분 기호 없음, 없는 id 안내, 브라우저 뒤로 가기, `#/cv`·`#/contact` → About 섹션, nav 현재 위치 |
+| 테마 | System이 OS 설정을 따름, Dark/Light 저장과 새로고침 유지, Interactive 중 전환 시 장면과 오른쪽 예약 영역 색 갱신, System 선택 시 저장값 삭제 |
+| 키보드 | Tab 순서(헤더 → 모드 → 필터 → 검색 → 정렬 → 카드/저장), 모든 포커스에 링 표시, Enter로 카드/뒤로 가기/방 라벨/소품 동작, 캔버스 Escape로 전체 보기 |
+| 3D (WebGL, CPU 둘 다) | 6개 방, 방별 라벨과 패널, 37개 소품 전부 반응하고 상세로 이동하지 않음, 라벨 → 상세 → 뒤로 가기, Tidy up, 렌더링 모드 3종, 확대, 소리 토글, Overview, All projects/Saved 링크, 빈 공간 드래그 회전 |
+| 레이아웃 흔들림 (P0) | 1280×800, 1366×768, 1600×900, 900×700에서 11번 경로 전환 동안 헤더와 모드 버튼 x 고정, 가로 스크롤 없음 (스크롤바 숨김 스위치 미사용) |
+| 모바일 | 360, 390, 414, 600, 768px에서 Gallery/상세/About 가로 스크롤 없음, 헤더와 3D UI 겹침 없음 |
+| 기타 | 2D 대체 화면(장면 mount 실패 강제)에서 모든 프로젝트 접근 가능, 연타·이동 중 Tidy up·재마운트 5회, 모션 줄이기, 얼굴 8단계 |
+
+미검증: 실제 GitHub Pages 배포본(push 전), Edge, macOS/모바일 실기기 터치와 핀치, 실제 화면 낭독기.
 
 버그 수정 후 관련 회귀: Gallery search/filter/sort/saved, detail/back, About, theme, Interactive 방/오브젝트/Tidy up, fallback, 키보드, reduced motion. 테스트하지 않은 항목은 미검증으로 남긴다.

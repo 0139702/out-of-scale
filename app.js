@@ -78,7 +78,7 @@
   function thumb(p) {
     return p.image
       ? `<img class="thumb" src="${esc(p.image)}" alt="${esc(p.imageAlt || p.title)}" loading="lazy">`
-      : `<div class="thumb noimg">${icon('image')}<span>Image not added</span></div>`;
+      : `<div class="thumb noimg" aria-hidden="true">${icon('image')}<span>Image not added</span></div>`;
   }
   function card(p) {
     return `<article class="project-card"><a class="project-link" href="#/project/${p.id}">${thumb(p)}<div class="card-body"><h2 class="card-title">${esc(p.title)}</h2><div class="meta">${metaItems(p.category, p.projectType, p.year)}</div>${p.individualRole || p.role ? `<p class="card-role">${esc(p.individualRole || p.role)}</p>` : ''}${tags(p)}</div></a><button class="save" data-save="${p.id}" aria-label="${saved.has(p.id) ? 'Remove saved project' : 'Save project'}: ${esc(p.title)}" aria-pressed="${saved.has(p.id)}">${icon('bookmark')}</button></article>`;
@@ -107,9 +107,15 @@
       items.sort((a, b) => (b.year || '').localeCompare(a.year || '') || priorityOrder(a, b));
     else if (state.sort === 'az') items.sort((a, b) => a.title.localeCompare(b.title));
     else items.sort(priorityOrder);
+    // Research has no published projects yet: show the interest note instead of "No projects found".
+    // 공개된 연구 프로젝트가 없으면 Research 필터에서 관심 분야 안내 문구를 보여 줌.
+    const researchNote =
+      state.category === 'Research' &&
+      profile.researchNote &&
+      !projects.some(p => p.category === 'Research');
     document.querySelector('#results').innerHTML = items.length
       ? items.map(card).join('')
-      : '<p class="empty">No projects found.</p>';
+      : `<p class="empty">${researchNote ? esc(profile.researchNote) : 'No projects found.'}</p>`;
     document.querySelector('#count').textContent =
       `${items.length} ${items.length === 1 ? 'project' : 'projects'}`;
     document.querySelectorAll('[data-category]').forEach(b => {
@@ -265,6 +271,9 @@
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.mode) {
+      // The active mode is already on screen: keep the scene and gallery state as they are.
+      // 이미 보고 있는 모드를 다시 누르면 장면을 다시 만들지 않음.
+      if (b.dataset.mode === state.mode && document.body.dataset.view === state.mode) return;
       state.mode = b.dataset.mode;
       document
         .querySelectorAll('[data-mode]')

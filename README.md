@@ -113,3 +113,9 @@ Replace the refined procedural props with Blender assets, develop retro material
 - Project detail pages show an optional subtitle under the title. Search also matches subtitles.
 - About adds Research experience (general wording only) and Currently learning (Daily Graphics Lab).
 - 3D: the living-room television opens Speakat, the graphics workstation opens Dangun and the route map computer opens Yogijogi. Project labels show the project title while the prop keeps its own name in the touch list.
+
+## v0.11.1: Regression check
+- Full check of Gallery, detail, About, themes, keyboard, mobile, layout stability and the 3D house on WebGL and the software renderer after the content changes. Details in `docs/BUGS.md`.
+- Clicking the mode button that is already active no longer rebuilds the 3D scene or the gallery.
+- The "Image not added" placeholder on cards is hidden from screen readers so card links read as the project title.
+- The Research filter shows a short note about research interests (`profile.researchNote`) until published research projects are added.
