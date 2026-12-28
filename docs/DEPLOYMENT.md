@@ -14,6 +14,18 @@ python -m http.server 8000
 
 http://localhost:8000/#/ 에서 확인. 현재 정적 사이트이므로 빌드 불필요. `index.html`은 저장소 루트. `projects.js` → `scene.js` → `app.js` script 순서를 유지. 파일 상대경로는 `/out-of-scale/` 하위에서도 동작해야 함. 프로젝트 URL은 hash 기반으로 유지해 새로고침 404를 피함.
 
+## Portfolio Studio (로컬 편집기)
+
+```powershell
+cd C:\Users\Sun\Documents\Projects\out-of-scale\studio
+npm install   # 처음 한 번
+npm start     # http://127.0.0.1:4173/
+```
+
+Studio는 `projects.js`와 `assets/`만 쓰고 Git 명령은 실행하지 않는다. 쓰기 후 Source Control에서 변경을 확인하고 직접 commit/push. 자세한 내용은 `docs/STUDIO.md`.
+
+배포 제외: 루트 `_config.yml`의 `exclude`로 `studio/`, `local/`, `docs/references/`, `docs/previews/`, `node_modules/`를 Pages(Jekyll) 빌드에서 뺀다. `.nojekyll`을 추가하면 이 설정이 무시되므로 추가하지 않는다. push 후 `https://0139702.github.io/out-of-scale/studio/server.mjs`가 404인지 확인(미검증).
+
 ## Git 운영 (제안)
 
 현재 solo 개발: main=공개 안정 버전, 기능 브랜치=실험. develop은 필수 아님. 첫 작업 예시:

@@ -27,7 +27,7 @@
 - 미공개 연구(주제, 방법, 데이터, 결과)는 공개 데이터, 공개 문서, 공개 저장소, 배포 사이트 어디에도 넣지 않는다. CSS나 플래그로 숨기는 것으로 대신하지 않는다. 논문 등이 공개된 연구만 Research 카테고리에 추가한다. 관심 분야 이름(예: Facial Retargeting, Speech-driven Animation)은 사용자 승인에 따라 About과 Research 안내 문구에 쓸 수 있다(2026-12-28). 연구 제목, 방법, 데이터, 결과는 여전히 제외.
 - 확인되지 않은 역할, 연도, 인원, 기술 태그는 쓰지 않고 필드를 생략한다. "to confirm" 같은 임시 문구를 공개 화면에 남기지 않는다.
 - 공개 문서: `README.md`, `CLAUDE.md`, `DESIGN.md`, `docs/*.md`(Git 추적, 공개 저장소에 올라감).
-- 로컬 문서: `local/docs/`(예: `PORTFOLIO_CONTENT.md`, `PORTFOLIO_EDITOR.md`). 로컬 레퍼런스: `docs/references/`, `docs/previews/`. 모두 `.gitignore`로 추적과 배포에서 제외한다. 앞으로 만들 Portfolio Studio의 초안과 업로드(`studio/drafts/`, `studio/uploads/`)도 같다.
+- 로컬 문서: `local/docs/`(예: `PORTFOLIO_CONTENT.md`, `PORTFOLIO_EDITOR.md`). 로컬 레퍼런스: `docs/references/`, `docs/previews/`. 모두 `.gitignore`로 추적과 배포에서 제외한다. Portfolio Studio의 초안, 백업과 업로드(`studio/drafts/`, `studio/uploads/`)도 같다. Studio 코드(`studio/`)는 Git에 두되 `_config.yml`로 Pages 빌드에서 제외한다.
 - 사용자 화면 문구(카드, 상세, 브라우저 제목, 3D 힌트, 단계 라벨)에 가운뎃점(·), en dash(–), em dash(—)를 구분자로 반복해 쓰지 않는다. 제목, 부제, 태그, 메타데이터는 문장 부호가 아니라 레이아웃(간격, 굵기)으로 구분한다. 공식 명칭, 코드, 수식 기호(N·L 등)는 그대로 둔다.
 
 ## 2-2. 기술 원칙
@@ -35,6 +35,7 @@
 - 기본은 빌드 없음, 백엔드 없음, 정적 GitHub Pages 배포다. 프레임워크로 전환하지 않고 3D 렌더러와 갤러리 디자인을 유지한다.
 - 편집기나 시각화에 실제로 필요할 때만 라이브러리(예: markdown-it, DOMPurify, KaTeX, Mermaid, Chart.js)를 추가할 수 있다. 추가 전에 이유, 라이선스, 성능 영향, GitHub Pages 호환성을 확인해 문서에 적고, 해당 콘텐츠가 있는 페이지에서만 지연 로드한다.
 - Portfolio Studio(관리 도구)는 로컬 전용이며 Node.js 로컬 서버를 써도 된다. 공개 사이트에는 내보낸 공개 데이터만 들어가고, 관리 도구와 초안은 Pages 배포에서 분리한다.
+- v0.12부터 `projects.js`는 Studio가 생성한다. 코드로 데이터를 고칠 때도 형식(Prettier, 폭 100)과 필드 순서를 유지하고, `node studio/test/roundtrip.mjs`로 왕복 검사를 한다. markdown-it은 Studio(Node)에서만 쓰고 공개 사이트에는 Markdown 파서를 넣지 않는다(HTML은 Studio가 미리 생성).
 
 ## 3. 먼저 읽을 문서
 
@@ -47,6 +48,7 @@
 - `docs/REFERENCES.md`: 사용자 제공 이미지 19장 및 적용 의도.
 - `docs/DECISIONS.md`: v0.1–v0.8 히스토리, 사용자 피드백과 결정사항.
 - `docs/DEPLOYMENT.md`: GitHub Pages, 로컬 실행, 브랜치 운영.
+- `docs/STUDIO.md`: Portfolio Studio 사용법, 데이터 위치, 발행 절차, 보안.
 
 ## 4. 작업 방식
 
@@ -63,7 +65,7 @@
 python -m http.server 8000
 ```
 
-`http://localhost:8000/#/` 접속. 현재 공개 사이트는 빌드/패키지 설치/백엔드 불필요(2-2 참고). `node --check app.js`, `node --check projects.js`, `node --check scene.js`로 문법 검사를 할 수 있다.
+`http://localhost:8000/#/` 접속. 편집기는 `cd studio; npm install; npm start` 후 `http://127.0.0.1:4173/`(`docs/STUDIO.md`). 현재 공개 사이트는 빌드/패키지 설치/백엔드 불필요(2-2 참고). `node --check app.js`, `node --check projects.js`, `node --check scene.js`로 문법 검사를 할 수 있다.
 
 자동 브라우저 검증 시 Chrome에 `--hide-scrollbars`를 넘기지 않는다(값과 무관하게 스크롤바가 숨겨져 레이아웃 흔들림 계열 버그가 재현되지 않음). v0.9 검증은 로컬 Chrome을 Chrome DevTools Protocol로 조작해 수행했다(`docs/BUGS.md`).
 

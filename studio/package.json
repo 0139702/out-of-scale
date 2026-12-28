@@ -1,0 +1,16 @@
+{
+  "name": "out-of-scale-studio",
+  "private": true,
+  "description": "Local editor for the OUT OF SCALE portfolio. Not deployed.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node test/roundtrip.mjs"
+  },
+  "dependencies": {
+    "markdown-it": "15.2.2"
+  }
+}

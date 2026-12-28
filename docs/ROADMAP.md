@@ -10,6 +10,9 @@
 
 ## P1 포트폴리오 사용 가능 상태
 
+- [x] Portfolio Studio 기본 편집기 (v0.12, `STUDIO.md`). 다음: 기술 블록(문법 강조, Mermaid, KaTeX, 차트), 인터랙티브 데모(Smoothstep, Material Alpha), 범위 제한 CSS.
+- [ ] push 후 배포본에서 `studio/` 제외(404) 확인.
+
 - [x] 영문 Gallery 및 카드/검색/태그/필터/정렬/북마크.
 - [x] 중요도순, About 통합, 상세의 자유로운 이미지/텍스트/영상 블록.
 - [x] Light/Dark/System, 중앙 고정 모드 전환, 반투명 상단바.

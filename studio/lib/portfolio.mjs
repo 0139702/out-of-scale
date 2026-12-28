@@ -1,0 +1,310 @@
+// Portfolio data: import from projects.js, workspace <-> public data, projects.js writer, publish checks.
+// 포트폴리오 데이터: projects.js 가져오기, 작업 데이터와 공개 데이터 변환, projects.js 생성, 발행 검사.
+import vm from 'node:vm';
+import { createHash, randomBytes } from 'node:crypto';
+import MarkdownIt from 'markdown-it';
+
+export const SCHEMA_VERSION = 1;
+export const PUBLICATION = ['draft', 'published', 'archived'];
+export const BLOCK_TYPES = ['text', 'markdown', 'image', 'video', 'code'];
+export const ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
+
+export const sha256 = text => createHash('sha256').update(text).digest('hex');
+export const newBlockId = () => 'b' + randomBytes(4).toString('hex');
+
+/* ── Reading the public file · 공개 파일 읽기 ─────────────────────────────────────────────────── */
+export function readPublic(code) {
+  const sandbox = { window: {} };
+  vm.runInNewContext(code, sandbox, { timeout: 1000 });
+  const data = sandbox.window.PORTFOLIO;
+  if (!data || !Array.isArray(data.projects)) throw new Error('projects.js does not define window.PORTFOLIO.projects');
+  return JSON.parse(JSON.stringify(data));
+}
+
+// Public data -> workspace. Studio-only fields: publicationStatus, notes, block ids.
+export function toWorkspace(pub, publicHash) {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    settings: pub.settings || {},
+    profile: pub.profile || {},
+    rooms: pub.rooms || [],
+    projects: pub.projects.map(p => withStudioFields(p, 'published')),
+    trash: [],
+    meta: { publicHash, importedAt: new Date().toISOString() },
+  };
+}
+export function withStudioFields(p, status) {
+  const { content, ...rest } = p;
+  const out = { ...rest, publicationStatus: status, notes: '' };
+  if (content) out.content = content.map(b => ({ id: newBlockId(), ...b }));
+  return out;
+}
+
+/* ── Workspace -> public data · 작업 데이터에서 공개 데이터로 ─────────────────────────────────────── */
+const PROJECT_ORDER = ['id', 'priority', 'projectType', 'individualRole', 'contributions', 'title', 'subtitle', 'category', 'room', 'featured', 'year', 'status', 'teamSize', 'duration', 'tags', 'art', 'color', 'image', 'imageAlt', 'summary', 'body', 'links', 'content'];
+const PROJECT_OPTIONAL = ['individualRole', 'subtitle', 'year', 'status', 'teamSize', 'duration', 'image', 'imageAlt', 'art', 'color'];
+const BLOCK_ORDER = {
+  text: ['type', 'heading', 'text'],
+  markdown: ['type', 'md', 'html'],
+  image: ['type', 'src', 'alt', 'ratio', 'caption'],
+  video: ['type', 'src', 'poster', 'caption'],
+  code: ['type', 'language', 'filename', 'code', 'caption'],
+};
+const BLOCK_OPTIONAL = ['heading', 'caption', 'poster', 'filename', 'language', 'ratio'];
+const PROFILE_ORDER = ['name', 'headline', 'bio', 'education', 'interests', 'research', 'researchNote', 'learning', 'github', 'linkedin', 'email', 'resume'];
+const PROFILE_OPTIONAL = ['interests', 'research', 'researchNote', 'linkedin'];
+const PRIVATE_KEYS = ['publicationStatus', 'notes'];
+
+const ordered = (obj, order) => {
+  const out = {};
+  for (const k of order) if (k in obj) out[k] = obj[k];
+  for (const k of Object.keys(obj)) if (!(k in out)) out[k] = obj[k];
+  return out;
+};
+const dropEmpty = (obj, keys) => {
+  for (const k of keys) if (obj[k] === '' || obj[k] === undefined || obj[k] === null) delete obj[k];
+  return obj;
+};
+
+const md = new MarkdownIt({ html: false, linkify: true, typographer: false });
+// The page title is the only h1: Markdown headings start at h2. 상세 제목만 h1, Markdown 제목은 h2부터.
+md.renderer.rules.heading_open = (tokens, i, opts, env, self) => {
+  const t = tokens[i];
+  t.tag = 'h' + Math.min(6, Number(t.tag.slice(1)) + (t.tag === 'h1' ? 1 : 0));
+  return self.renderToken(tokens, i, opts);
+};
+md.renderer.rules.heading_close = (tokens, i, opts, env, self) => {
+  const t = tokens[i];
+  if (t.tag === 'h1') t.tag = 'h2';
+  return self.renderToken(tokens, i, opts);
+};
+const linkOpen = md.renderer.rules.link_open || ((tokens, i, opts, env, self) => self.renderToken(tokens, i, opts));
+md.renderer.rules.link_open = (tokens, i, opts, env, self) => {
+  const href = tokens[i].attrGet('href') || '';
+  if (/^https?:\/\//i.test(href)) {
+    tokens[i].attrSet('target', '_blank');
+    tokens[i].attrSet('rel', 'noopener noreferrer');
+  }
+  return linkOpen(tokens, i, opts, env, self);
+};
+export const renderMarkdown = text => md.render(String(text || '')).trim();
+
+export function publicBlock(b) {
+  const { id, ...rest } = b;
+  const out = { ...rest };
+  if (out.type === 'markdown') out.html = renderMarkdown(out.md);
+  dropEmpty(out, BLOCK_OPTIONAL);
+  return ordered(out, BLOCK_ORDER[out.type] || ['type']);
+}
+export function publicProject(p) {
+  const out = { ...p };
+  for (const k of PRIVATE_KEYS) delete out[k];
+  for (const k of Object.keys(out)) if (k.startsWith('_')) delete out[k];
+  dropEmpty(out, PROJECT_OPTIONAL);
+  if (Array.isArray(out.content)) {
+    if (!out.content.length) delete out.content;
+    else out.content = out.content.map(publicBlock);
+  }
+  return ordered(out, PROJECT_ORDER);
+}
+// includeDrafts: the Studio preview also shows drafts; the public export never does.
+export function toPublic(ws, { includeDrafts = false } = {}) {
+  const show = p => p.publicationStatus === 'published' || (includeDrafts && p.publicationStatus === 'draft');
+  const profile = ordered(dropEmpty({ ...ws.profile }, PROFILE_OPTIONAL), PROFILE_ORDER);
+  if (Array.isArray(profile.learning) && !profile.learning.length) delete profile.learning;
+  return {
+    settings: ws.settings,
+    profile,
+    rooms: ws.rooms,
+    projects: ws.projects.filter(show).map(publicProject),
+  };
+}
+
+/* ── Writing projects.js (Prettier-like layout) · projects.js 쓰기 ──────────────────────────────── */
+const WIDTH = 100;
+const IDENT = /^[A-Za-z_$][\w$]*$/;
+function str(s) {
+  const q = s.includes("'") && !s.includes('"') ? '"' : "'";
+  return q + s.replace(/\\/g, '\\\\').replace(new RegExp(q, 'g'), '\\' + q).replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') + q;
+}
+const key = k => (IDENT.test(k) ? k : str(k));
+function inline(v) {
+  if (v === null || typeof v !== 'object') return typeof v === 'string' ? str(v) : String(v);
+  if (Array.isArray(v)) return '[' + v.map(inline).join(', ') + ']';
+  const ks = Object.keys(v);
+  return ks.length ? '{ ' + ks.map(k => key(k) + ': ' + inline(v[k])).join(', ') + ' }' : '{}';
+}
+const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+// Arrays of several multi-key objects always break, as Prettier does.
+const forceBreak = v => Array.isArray(v) && v.length > 1 && v.every(e => (isObj(e) && Object.keys(e).length > 1) || (Array.isArray(e) && e.length > 1));
+// value printed after `prefix` at `indent`, followed by `suffix`
+function print(v, indent, prefix, suffix, comments) {
+  const pad = ' '.repeat(indent);
+  const one = inline(v);
+  if (typeof v !== 'object' || v === null) {
+    const line = pad + prefix + one + suffix;
+    // Long strings move to the next line unless the key is shorter than 5 characters (Prettier's short-key rule).
+    const k = prefix.replace(/: $/, '');
+    if (line.length > WIDTH && typeof v === 'string' && k.length >= 5)
+      return pad + prefix.trimEnd() + '\n' + pad + '  ' + one + suffix;
+    return line;
+  }
+  if ((Array.isArray(v) ? !v.length : !Object.keys(v).length) || (!forceBreak(v) && (pad + prefix + one + suffix).length <= WIDTH && !one.includes('\n')))
+    return pad + prefix + one + suffix;
+  const lines = [pad + prefix + (Array.isArray(v) ? '[' : '{')];
+  if (Array.isArray(v)) for (const e of v) lines.push(print(e, indent + 2, '', ',', comments));
+  else
+    for (const k of Object.keys(v)) {
+      const c = comments?.[k];
+      if (c) for (const l of c) lines.push(' '.repeat(indent + 2) + l);
+      lines.push(print(v[k], indent + 2, key(k) + ': ', ',', null));
+    }
+  lines.push(pad + (Array.isArray(v) ? ']' : '}') + suffix);
+  return lines.join('\n');
+}
+
+const SETTINGS_COMMENTS = {
+  handImages: [
+    '// Hand photos per pose. anchor = the touching point in the image (fingertip, pinch point or palm pad), 0–1 from the top-left. size = card height in scene units.',
+    "// Missing poses use generated placeholders. Example: point: { src: 'assets/hand/point.webp', anchor: [0.31, 0.74], size: 2.6 }",
+  ],
+};
+const SETTINGS_TRAILING = {
+  interactiveReady: ' // Set true when the 3D experience is ready.',
+  handStyle: " // 'paper' = flat cut-out photo card of the giant hand (WebGL only); '3d' = procedural hand. The CPU fallback always uses '3d'.",
+};
+const PROFILE_COMMENTS = {
+  interests: ['// About sections. General wording only: no unpublished research titles, data or results.'],
+  researchNote: [
+    '// Shown in Gallery when the Research filter has no published projects yet. Interest areas only.',
+    '// 공개된 연구 프로젝트가 없을 때 Research 필터에 보이는 문구. 관심 분야만 적는다.',
+  ],
+};
+
+export function serialize(pub) {
+  const settingsLines = ['  settings: {'];
+  for (const k of Object.keys(pub.settings || {})) {
+    for (const l of SETTINGS_COMMENTS[k] || []) settingsLines.push('    ' + l);
+    settingsLines.push(print(pub.settings[k], 4, key(k) + ': ', ',', null) + (SETTINGS_TRAILING[k] || ''));
+  }
+  settingsLines.push('  },');
+  return [
+    '/* Single source of truth for both the index and the 3D house. Public data only: anything unconfirmed',
+    '   or unpublished stays out of this file (not merely hidden). Unknown fields are omitted.',
+    '   Written by Portfolio Studio (studio/, local only). Hand edits are detected and can be imported.',
+    '   갤러리와 3D 하우스가 같이 쓰는 단일 공개 데이터. 미확인 또는 미공개 내용은 이 파일에 넣지 않는다. */',
+    'window.PORTFOLIO = {',
+    '  /* ── Settings · 설정 ────────────────────────────────────────────────────────────────────────── */',
+    ...settingsLines,
+    '',
+    '  /* ── Profile · 프로필 ────────────────────────────────────────────────────────────────────────── */',
+    print(pub.profile, 2, 'profile: ', ',', PROFILE_COMMENTS),
+    '',
+    '  /* ── Rooms · 방 ──────────────────────────────────────────────────────────────────────────────',
+    '     Category rooms for the Interactive view · 인터랙티브의 카테고리 방 */',
+    print(pub.rooms, 2, 'rooms: ', ',', null),
+    '',
+    '  /* ── Projects · 프로젝트 ────────────────────────────────────────────────────────────────────────',
+    '     Keep ids stable: they are the hash routes · id 는 해시 경로라 바꾸지 않음 */',
+    print(pub.projects, 2, 'projects: ', ',', null),
+    '};',
+    '',
+    '/* ── Detail content · 상세 콘텐츠 ──────────────────────────────────────────────────────────────────',
+    '   A project may carry `content`: an ordered sequence of blocks. Without it the detail page falls',
+    '   back to the cover image and `body`. Block types:',
+    "   { type: 'image', src, alt, ratio, caption }   { type: 'video', src, poster, caption }",
+    "   { type: 'text', heading, text }   { type: 'markdown', md, html }   { type: 'code', language, filename, code, caption }",
+    '   Markdown is rendered to `html` by Portfolio Studio (markdown-it, raw HTML off), so the site needs no parser.',
+    '   프로젝트마다 블록 순서를 `content` 로 둘 수 있다. 없으면 커버와 body 를 쓴다. */',
+    '',
+  ].join('\n');
+}
+
+/* ── Validation · 검사 ─────────────────────────────────────────────────────────────────────── */
+// Shape check before a workspace is written to disk. Throws on anything malformed.
+export function assertWorkspace(ws) {
+  const fail = m => {
+    throw new Error('Invalid workspace: ' + m);
+  };
+  if (!isObj(ws) || ws.schemaVersion !== SCHEMA_VERSION) fail('schemaVersion');
+  if (!isObj(ws.profile) || !isObj(ws.settings) || !Array.isArray(ws.rooms)) fail('profile, settings or rooms');
+  for (const list of ['projects', 'trash']) {
+    if (!Array.isArray(ws[list])) fail(list);
+    for (const p of ws[list]) {
+      if (!isObj(p) || typeof p.id !== 'string' || !ID_RE.test(p.id)) fail('project id ' + JSON.stringify(p?.id));
+      if (!PUBLICATION.includes(p.publicationStatus)) fail('publicationStatus of ' + p.id);
+      if (p.content !== undefined) {
+        if (!Array.isArray(p.content)) fail('content of ' + p.id);
+        for (const b of p.content) if (!isObj(b) || typeof b.id !== 'string' || typeof b.type !== 'string') fail('block in ' + p.id);
+      }
+    }
+  }
+  const ids = ws.projects.map(p => p.id);
+  if (new Set(ids).size !== ids.length) fail('duplicate project ids');
+  return ws;
+}
+
+const SEPARATORS = /[·–—]/;
+const PLACEHOLDER = /\b(to confirm|tbd|todo|lorem ipsum)\b/i;
+const urlOk = u => /^(https?:\/\/|mailto:)/i.test(u);
+
+// Content checks for Prepare publish. errors block the export, warnings do not.
+export function checkPublish(ws, { mediaExists, sceneSource = '' }) {
+  const errors = [], warnings = [];
+  const pub = ws.projects.filter(p => p.publicationStatus === 'published');
+  const where = p => `${p.title || p.id}`;
+  for (const p of pub) {
+    for (const f of ['title', 'category', 'summary']) if (!String(p[f] || '').trim()) errors.push(`${where(p)}: ${f} is empty.`);
+    for (const l of p.links || []) {
+      if (!String(l.label || '').trim() || !urlOk(String(l.url || ''))) errors.push(`${where(p)}: link "${l.label || ''}" needs a label and an http(s) or mailto address.`);
+    }
+    const texts = [p.title, p.subtitle, p.summary, p.individualRole, p.body, ...(p.tags || [])];
+    for (const b of p.content || []) {
+      if (!BLOCK_TYPES.includes(b.type)) errors.push(`${where(p)}: unsupported block type "${b.type}".`);
+      if (b.type === 'image' && b.src && !String(b.alt || '').trim()) warnings.push(`${where(p)}: an image has no alt text.`);
+      for (const s of [b.src, b.poster]) if (s && !mediaExists(s)) errors.push(`${where(p)}: file not found: ${s}`);
+      texts.push(b.heading, b.text, b.md, b.caption);
+    }
+    if (p.image && !mediaExists(p.image)) errors.push(`${where(p)}: cover file not found: ${p.image}`);
+    if (p.image && !String(p.imageAlt || '').trim()) warnings.push(`${where(p)}: the cover image has no alt text.`);
+    if (texts.some(t => t && PLACEHOLDER.test(t))) warnings.push(`${where(p)}: contains placeholder wording (to confirm, TBD, TODO).`);
+    if ([p.title, p.subtitle, p.individualRole, ...(p.tags || [])].some(t => t && SEPARATORS.test(t)))
+      warnings.push(`${where(p)}: title, subtitle, role or tags use ·, – or — as a separator.`);
+  }
+  for (const p of ws.projects.filter(p => p.publicationStatus !== 'published').concat(ws.trash))
+    if (sceneSource.includes(`'${p.id}'`)) warnings.push(`${where(p)}: not published, so its 3D object in scene.js stays as a standalone object without a project label.`);
+  const prof = ws.profile || {};
+  if (prof.resume && !mediaExists(prof.resume)) errors.push(`About: CV file not found: ${prof.resume}`);
+  for (const l of prof.learning || []) if (!urlOk(String(l.url || ''))) errors.push(`About: link "${l.title || ''}" needs an http(s) address.`);
+  if (prof.github && !urlOk(prof.github)) errors.push('About: GitHub must be an http(s) address.');
+  if (prof.linkedin && !urlOk(prof.linkedin)) errors.push('About: LinkedIn must be an http(s) address.');
+  return { errors, warnings };
+}
+
+// Every media path a public data set refers to.
+export function mediaRefs(pub) {
+  const refs = new Set();
+  const add = s => typeof s === 'string' && s.startsWith('assets/') && refs.add(s);
+  add(pub.profile?.resume);
+  for (const p of pub.projects) {
+    add(p.image);
+    for (const b of p.content || []) [b.src, b.poster].forEach(add);
+  }
+  return refs;
+}
+
+// Human summary of what changes in the public data.
+export function diffPublic(before, after) {
+  const out = [];
+  const byId = list => new Map((list || []).map(p => [p.id, p]));
+  const a = byId(before?.projects), b = byId(after.projects);
+  for (const [id, p] of b) {
+    if (!a.has(id)) out.push(`Added: ${p.title} (${id})`);
+    else if (JSON.stringify(a.get(id)) !== JSON.stringify(p)) out.push(`Updated: ${p.title}`);
+  }
+  for (const [id, p] of a) if (!b.has(id)) out.push(`Removed from the public site: ${p.title} (${id})`);
+  const order = list => (list || []).slice().sort((x, y) => x.priority - y.priority).map(p => p.id).join(',');
+  if (before && order(before.projects) !== order(after.projects) && out.every(l => !l.startsWith('Added') && !l.startsWith('Removed'))) out.push('Order changed');
+  if (JSON.stringify(before?.profile) !== JSON.stringify(after.profile)) out.push('About updated');
+  return out;
+}

@@ -1,0 +1,15 @@
+# GitHub Pages (Jekyll) build settings.
+# The local editor and private material are never published. Portfolio Studio lives in studio/ and
+# runs only on 127.0.0.1; its drafts and uploads are also gitignored.
+# 로컬 편집기(studio/)와 로컬 문서는 Pages 빌드에서 제외한다.
+exclude:
+  - studio/
+  - local/
+  - docs/references/
+  - docs/previews/
+  - node_modules/
+  - package.json
+  - package-lock.json
+  - Gemfile
+  - Gemfile.lock
+  - vendor/

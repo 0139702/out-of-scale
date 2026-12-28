@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="studio-token" content="__STUDIO_TOKEN__" />
+    <title>Portfolio Studio</title>
+    <link rel="stylesheet" href="/app/studio.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand"><strong>Portfolio Studio</strong><span class="chip">Local</span></div>
+      <div class="save" id="save-status" role="status" aria-live="polite">Loading</div>
+      <div class="top-actions">
+        <button id="undo" title="Undo (Ctrl+Z)" disabled>Undo</button>
+        <button id="redo" title="Redo (Ctrl+Shift+Z)" disabled>Redo</button>
+        <div class="seg narrow-only" role="group" aria-label="Panel">
+          <button data-narrow="edit" aria-pressed="true">Edit</button><button data-narrow="preview" aria-pressed="false">Preview</button>
+        </div>
+        <a class="btn" href="/site/" target="_blank" rel="noopener">Open preview site</a>
+        <button id="prepare" class="primary">Prepare publish</button>
+      </div>
+    </header>
+    <div id="banner" class="banner" hidden></div>
+    <div class="layout">
+      <aside class="side" aria-label="Sections">
+        <nav class="tabs" role="tablist">
+          <button data-tab="projects" role="tab">Projects</button>
+          <button data-tab="about" role="tab">About</button>
+          <button data-tab="media" role="tab">Media</button>
+          <button data-tab="trash" role="tab">Trash</button>
+        </nav>
+        <div id="side"></div>
+      </aside>
+      <main id="main" class="editor" tabindex="-1"></main>
+      <section class="preview" aria-label="Preview">
+        <div class="preview-bar">
+          <div class="seg" role="group" aria-label="Preview page" id="preview-route"></div>
+          <div class="seg" role="group" aria-label="Preview width">
+            <button data-pw="desktop" aria-pressed="true">Desktop</button><button data-pw="mobile" aria-pressed="false">Mobile</button>
+          </div>
+          <div class="seg" role="group" aria-label="Preview theme">
+            <button data-pt="light" aria-pressed="true">Light</button><button data-pt="dark" aria-pressed="false">Dark</button>
+          </div>
+          <button id="reload" title="Reload preview">Reload</button>
+        </div>
+        <div class="preview-frame"><iframe id="frame" title="Public page preview"></iframe></div>
+        <p class="preview-note">The preview uses the public site's own page, styles and renderer. Drafts are shown here only.</p>
+      </section>
+    </div>
+    <dialog id="dialog"></dialog>
+    <script src="/app/studio.js" type="module"></script>
+  </body>
+</html>

@@ -200,7 +200,21 @@
         .map(t => `<p>${esc(t)}</p>`)
         .join('')}</section>`;
     if (b.type === 'video' && b.src)
-      return `<figure class="story-image"><video controls playsinline preload="metadata" src="${esc(b.src)}"></video>${b.caption ? `<figcaption>${esc(b.caption)}</figcaption>` : ''}</figure>`;
+      return `<figure class="story-image"><video controls playsinline preload="metadata" src="${esc(b.src)}"${b.poster ? ` poster="${esc(b.poster)}"` : ''}></video>${b.caption ? `<figcaption>${esc(b.caption)}</figcaption>` : ''}</figure>`;
+    // Markdown arrives as HTML rendered by Portfolio Studio (markdown-it with raw HTML off).
+    // Without it the source is shown as plain paragraphs. Studio 가 렌더링한 HTML, 없으면 원문을 문단으로.
+    if (b.type === 'markdown')
+      return `<section class="story-text story-md">${
+        b.html ||
+        String(b.md || '')
+          .split(/\n\s*\n/)
+          .filter(Boolean)
+          .map(t => `<p>${esc(t)}</p>`)
+          .join('')
+      }</section>`;
+    // Code is shown as text, never run. 코드는 글자 그대로 보여 주고 실행하지 않는다.
+    if (b.type === 'code' && b.code)
+      return `<figure class="story-code">${b.filename || b.language ? `<div class="story-code-head">${b.filename ? `<span>${esc(b.filename)}</span>` : ''}${b.language ? `<span>${esc(b.language)}</span>` : ''}</div>` : ''}<pre><code>${esc(b.code)}</code></pre>${b.caption ? `<figcaption>${esc(b.caption)}</figcaption>` : ''}</figure>`;
     return '';
   }
   function detail(p) {

@@ -22,6 +22,7 @@ A lightweight portfolio for Sun Cho. The existing Gallery and image-led project 
 - `scene.js`: camera math, procedural 3D mesh construction, WebGL shaders, Canvas CPU fallback, picking and projected labels. Room geometry is in `plans`; props are defined by `prop()` with a project ID, or `null` for a standalone prop that only has its own interaction. Room lists use the shared project categories; new projects in existing categories appear in the room list automatically, but new unique 3D props require scene edits.
 - `style.css`: existing gallery style plus full-viewport 3D layer.
 - `index.html`: entry point.
+- `studio/`: Portfolio Studio, the local editor that writes `projects.js` and `assets/` (see `docs/STUDIO.md`). Not deployed: `_config.yml` excludes it from the Pages build.
 
 ## Renderers & limitations
 WebGL is attempted first. If a WebGL context is unavailable, the same mesh geometry is projected and shaded by a CPU Canvas renderer. Its painter-sort depth ordering and simplified face lighting/texturing may produce artifacts and are less accurate than the GPU path. v0.9 was browser-tested locally on Windows 10 / Chrome 159 with both the WebGL path (Intel UHD Graphics 770 via ANGLE Direct3D 11) and the CPU fallback. Edge, discrete GPUs, mobile devices and the deployed GitHub Pages build have not been tested yet. The scene is a procedural blockout; the props are illustrative rather than actual project assets. There is no skinned hand mesh, full inverse kinematics (IK), collision, GLB loader, shadow mapping or PlayStation-style vertex jitter yet. The static room panel is retained as a final fallback if scene initialization fails.
@@ -119,3 +120,12 @@ Replace the refined procedural props with Blender assets, develop retro material
 - Clicking the mode button that is already active no longer rebuilds the 3D scene or the gallery.
 - The "Image not added" placeholder on cards is hidden from screen readers so card links read as the project title.
 - The Research filter shows a short note about research interests (`profile.researchNote`) until published research projects are added.
+
+## v0.12: Portfolio Studio
+- `cd studio && npm install && npm start`, then open `http://127.0.0.1:4173/`. Local only; nothing in `studio/` is deployed.
+- Create, edit, reorder, archive and trash projects; set featured and category; edit About. Content blocks: text, Markdown, image, video and code, with drag or arrow reordering, duplicate and collapse.
+- Uploads, paste and drag and drop for images and video. Files stay in `studio/uploads/` until published.
+- Live preview is the real public page with drafts included, in desktop or mobile width and light or dark theme.
+- Autosave to `studio/drafts/portfolio.json` with undo and redo and rolling backups. Drafts, notes and backups are gitignored.
+- Prepare publish checks content and lists every change; Write public files updates `projects.js` and `assets/`. Committing and pushing stay manual.
+- The public site renders the new Markdown and code blocks (Markdown is converted to HTML by Studio, so the site loads no parser) and video posters.

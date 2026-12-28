@@ -1,5 +1,6 @@
 /* Single source of truth for both the index and the 3D house. Public data only: anything unconfirmed
    or unpublished stays out of this file (not merely hidden). Unknown fields are omitted.
+   Written by Portfolio Studio (studio/, local only). Hand edits are detected and can be imported.
    갤러리와 3D 하우스가 같이 쓰는 단일 공개 데이터. 미확인 또는 미공개 내용은 이 파일에 넣지 않는다. */
 window.PORTFOLIO = {
   /* ── Settings · 설정 ────────────────────────────────────────────────────────────────────────── */
@@ -12,7 +13,6 @@ window.PORTFOLIO = {
   },
 
   /* ── Profile · 프로필 ────────────────────────────────────────────────────────────────────────── */
-  // Editable display priority: lower numbers appear first. The initial order is provisional.
   profile: {
     name: 'Sun Cho',
     headline: 'Computer graphics & technical art',
@@ -193,7 +193,8 @@ window.PORTFOLIO = {
       tags: ['IoT', 'Arduino', 'MVP'],
       art: 'fridge',
       color: '#c9c2e0',
-      summary: 'An Arduino-based smart refrigerator prototype designed for single-person households.',
+      summary:
+        'An Arduino-based smart refrigerator prototype designed for single-person households.',
       body: 'An Internet of Things (IoT) refrigerator for single-person households, built as an Arduino-based minimum viable product (MVP) at a 2024 startup maker camp.',
       links: [],
     },
@@ -201,8 +202,9 @@ window.PORTFOLIO = {
 };
 
 /* ── Detail content · 상세 콘텐츠 ──────────────────────────────────────────────────────────────────
-   A project may carry `content`: an ordered image / text / video sequence. Without it the detail
-   page falls back to the cover image and `body`. Example:
-   content: [{ type: 'image', src: 'assets/projects/<id>/cover.webp', alt: '...', ratio: 'wide' },
-             { type: 'text', heading: '...', text: '...' }, { type: 'video', src: '...' }]
-   프로젝트마다 이미지 · 문단 · 영상 순서를 `content` 로 둘 수 있다. 없으면 커버와 body 를 쓴다. */
+   A project may carry `content`: an ordered sequence of blocks. Without it the detail page falls
+   back to the cover image and `body`. Block types:
+   { type: 'image', src, alt, ratio, caption }   { type: 'video', src, poster, caption }
+   { type: 'text', heading, text }   { type: 'markdown', md, html }   { type: 'code', language, filename, code, caption }
+   Markdown is rendered to `html` by Portfolio Studio (markdown-it, raw HTML off), so the site needs no parser.
+   프로젝트마다 블록 순서를 `content` 로 둘 수 있다. 없으면 커버와 body 를 쓴다. */

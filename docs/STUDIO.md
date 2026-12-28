@@ -1,0 +1,138 @@
+# Portfolio Studio
+
+Studio is the local editor for the portfolio's projects and About page. Projects, blocks and images are edited in a browser like a blog editor, and Studio writes the public `projects.js` and `assets/` for you. It runs only on your own PC (127.0.0.1). It is not deployed to GitHub Pages, and it never runs Git commands such as push.
+
+## Running it
+
+```powershell
+cd C:\Users\Sun\Documents\Projects\out-of-scale\studio
+npm install      # first time only (markdown-it)
+npm start        # http://127.0.0.1:4173/
+```
+
+- If the port is taken: `$env:STUDIO_PORT=4174; npm start`.
+- Stop it with Ctrl+C in the terminal.
+- On first launch, Studio imports the current `projects.js` into `studio/drafts/portfolio.json`.
+
+## Screen
+
+| Area | Function |
+|---|---|
+| Top bar | Save status. "Saved to disk at hh:mm:ss" appears only after the file has actually been written. Undo and Redo (Ctrl+Z, Ctrl+Shift+Z), Open preview site, Prepare publish |
+| Left: Projects | Search, category and status filters. Drag the handle or use the arrows to set the order (`priority`). Status badges. New project |
+| Left: About, Media, Trash | About fields. List of uploaded files with where each is used, and deletion of unused files. Restore or permanently delete removed projects, and restore automatic backups |
+| Middle | Publication status (Draft, Published, Archived), Featured, card fields (title, subtitle, card text, category, type, role, tags, cover), details (year, team size, duration, links, fallback text), content blocks, private notes, Advanced (2D room, display status, color, contributions) |
+| Right | Preview of the real public page. Switch between Project page and Gallery, Desktop and Mobile (390px), Light and Dark. Reloads automatically after each save, keeping the scroll position |
+
+On narrow screens (1180px or less), the Edit / Preview buttons in the top bar switch between the two panels.
+
+### Content blocks
+
+| Block | Fields | Public page |
+|---|---|---|
+| Text | Heading, paragraphs separated by a blank line | Same as the existing `.story-text` |
+| Markdown | Toolbar (heading, bold, italic, code, link, list, numbered list, quote) and source | Headings, emphasis, lists, quotes, links, images, tables, fenced code. Raw HTML is shown as text |
+| Image | Upload, paste, or drag and drop. Alt text, caption, placeholder shape | Existing image block |
+| Video | MP4 or WebM, optional poster image, caption | Playback controls, no autoplay |
+| Code | Language, file name, code, caption | Shown as text (syntax highlighting comes in the technical blocks step) |
+
+- Each block has a stable `id`. Up, down, duplicate, delete and collapse are available, and drag reordering uses the handle.
+- Pasting an image anywhere in the editor except a text field adds a new image block.
+
+## Where data lives
+
+| Location | Contents | Git / deploy |
+|---|---|---|
+| `studio/drafts/portfolio.json` | Workspace: all projects (including drafts and archived), private notes, block ids, trash | Excluded (.gitignore) |
+| `studio/drafts/backups/` | Up to 40 recent workspace copies (every 5 minutes while saving, and before restore, import and publish), plus copies of the old `projects.js` | Excluded |
+| `studio/drafts/export-manifest.json` | List of files Studio has copied into `assets/` (the only files it will delete later) | Excluded |
+| `studio/uploads/` | Uploaded originals. A public path `assets/<x>` lives in `studio/uploads/<x>` until it is published | Excluded |
+| `projects.js`, `assets/` | Public data and media | Committed and deployed |
+
+The browser's localStorage is not used as a source of truth. Every change is written to disk through the server.
+
+## Publishing
+
+1. **Prepare publish**: runs checks and shows the result. Nothing is written yet.
+   - Errors (writing is blocked):
+     - missing title, card text or category
+     - a link that is not an http(s) or mailto address
+     - a missing media file
+     - an unsupported block
+   - Warnings:
+     - missing alt text
+     - placeholder wording such as "to confirm", TBD or TODO
+     - `·`, `–` or `—` used as a separator in a title or tag
+     - a project whose 3D prop in scene.js would become standalone
+     - `projects.js` edited outside Studio
+   - Change list:
+     - projects added, updated or removed
+     - order changes, About changes
+     - media to copy or delete
+2. **Write public files**:
+   - Writes only Published projects to `projects.js`.
+   - Copies only the media those projects use from `studio/uploads/` to `assets/`.
+   - Deletes only files that Studio itself published and that are no longer used. Files you added to `assets/` yourself are never touched.
+   - If `projects.js` changed after Prepare publish, writing is refused (conflict).
+3. Review the changes yourself in VS Code Source Control or with `git diff`, then commit and push. Studio does not run Git.
+
+Things that never reach the public data:
+- `publicationStatus`, `notes`, block `id`
+- Draft and Archived projects, Trash
+- Empty optional fields (subtitle, role, year, and so on)
+
+If `projects.js` is edited by hand, Studio shows a banner. **Import edits** replaces published projects, About, rooms and settings with the file's version. Drafts and notes are kept.
+
+## How it fits the public site
+
+- `projects.js` keeps the existing `window.PORTFOLIO` format and Prettier style (print width 100, single quotes). Field order and data are preserved; the round trip is checked by `npm test`.
+- Markdown is converted to HTML (`html`) by Studio when it writes. The public site therefore loads no Markdown parser and has no extra runtime cost.
+  - markdown-it settings: `html: false`, linkify on.
+  - `#` headings are demoted to h2, because the page title is the only h1.
+  - External links get `target="_blank" rel="noopener noreferrer"`.
+  - `javascript:` links are not created.
+- The preview is the public site itself (`index.html`, `app.js`, `style.css`, `scene.js`), served at `/site/`. Only `projects.js` is generated from the workspace with drafts included, and media is served from `studio/uploads/` first.
+- 3D prop links to project ids are still set in `scene.js`.
+
+## Security (local server)
+
+- Listens only on `127.0.0.1`. A Host header other than `127.0.0.1:<port>` or `localhost:<port>` is refused (defense against DNS rebinding).
+- Every API request needs the per-run random token (`X-Studio-Token`, passed in a meta tag on the Studio page). Write requests also need a matching Origin and `application/json`.
+- The Studio page CSP is `default-src 'self'` with no inline scripts and no external origins.
+- File paths:
+  - Uploads go only to `projects/<id>` or `about`.
+  - File names are reduced to lowercase letters, digits, `-`, `_` and `.`.
+  - `..`, dotfiles and paths that leave the allowed folder are refused.
+  - The preview serves only the 5 public files and `assets/`.
+- Allowed extensions: png, jpg, jpeg, webp, gif, avif, mp4, webm, pdf. svg and html are refused. Maximum 200 MB.
+- Writes are atomic (temporary file, then rename). Saving with a stale revision from another window is refused.
+
+## Library
+
+| Library | Purpose | License | Impact |
+|---|---|---|---|
+| markdown-it 15.2.2 (pinned) and its dependencies: argparse (PSF-2.0), entities (BSD-2-Clause), linkify-it, mdurl, punycode.js, uc.micro (MIT) | Markdown to HTML conversion in Studio | MIT | Runs only in Studio (Node). Not included in the public site or the Pages deploy, so no effect on public performance or GitHub Pages compatibility |
+
+## Excluded from deployment
+
+The root `_config.yml` excludes `studio/`, `local/`, `docs/references/`, `docs/previews/` and `node_modules/` from the GitHub Pages (Jekyll) build. The Studio code is kept in Git for backup only. Whether `/out-of-scale/studio/` returns 404 on the deployed site is checked after push.
+
+## Not built yet (later steps)
+
+Technical blocks (syntax highlighting, Mermaid, KaTeX, charts), interactive demos (Smoothstep, Material Alpha), layout and scoped Custom CSS, image width and alignment, YouTube and embeds, Korean content. None of these appear as working features in the UI.
+
+## Tests
+
+- `npm test`: projects.js round trip (fields and order preserved, stable serializer), draft and private field exclusion, Markdown safety (raw HTML, `javascript:` links, h1 demotion, code escaping), publish checks.
+- Browser test (Chrome DevTools Protocol, v0.12):
+  - create a new project, refuse a duplicate address, add Markdown, Code, Image (upload) and Text blocks, autosave
+  - preview the draft in Light, Dark and Mobile
+  - move a block and undo, move a project and undo (priority restored), delete a block and undo
+  - Prepare publish, Write public files
+  - Trash, publish again: `projects.js` byte-identical to before, media and empty folders removed
+  - restore, Media tab, About editing and preview, reload persistence
+  - detect and import an outside edit of `projects.js`
+- Security test (curl):
+  - wrong Host, missing token, foreign Origin, text/plain body, stale revision
+  - 8 path traversal variants
+  - html and svg uploads, upload folder traversal, restore of an outside backup

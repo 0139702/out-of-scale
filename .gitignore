@@ -8,7 +8,7 @@ local/
 docs/references/
 docs/previews/
 
-# Portfolio Studio drafts and uploads (future local admin tool)
+# Portfolio Studio drafts, backups and uploads (studio/ code itself is tracked, see _config.yml)
 studio/drafts/
 studio/uploads/
 
